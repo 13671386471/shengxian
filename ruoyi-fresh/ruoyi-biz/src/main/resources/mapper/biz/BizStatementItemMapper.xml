@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizStatementItemMapper">
+    <select id="selectByStatementId" resultType="com.ruoyi.biz.domain.entity.BizStatementItem">
+        SELECT * FROM biz_statement_item WHERE statement_id=#{statementId} ORDER BY id ASC
+    </select>
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizStatementItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_statement_item
+        (statement_id, sales_id, order_no, deliver_time, receivable_amount, received_amount, unpaid_amount, create_time)
+        VALUES (#{statementId}, #{salesId}, #{orderNo}, #{deliverTime}, #{receivableAmount}, #{receivedAmount}, #{unpaidAmount}, NOW())
+    </insert>
+    <insert id="insertBatch">
+        INSERT INTO biz_statement_item
+        (statement_id, sales_id, order_no, deliver_time, receivable_amount, received_amount, unpaid_amount, create_time)
+        VALUES
+        <foreach collection="list" item="it" separator=",">
+        (#{it.statementId}, #{it.salesId}, #{it.orderNo}, #{it.deliverTime}, #{it.receivableAmount}, #{it.receivedAmount}, #{it.unpaidAmount}, NOW())
+        </foreach>
+    </insert>
+</mapper>

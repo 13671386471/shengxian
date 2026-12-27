@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizArrivalRecordMapper">
+    <sql id="cols">
+        a.id, a.arrival_no, a.purchase_id, a.purchase_item_id, a.product_id, a.area_id,
+        a.arrival_qty, a.loss_qty, a.loss_reason, a.loss_bearer, a.quality_result,
+        a.reject_qty, a.reject_reason, a.in_qty, a.settle_qty, a.unit_cost, a.arrival_time,
+        a.arrived_by, a.stock_in_id, a.create_by, a.create_time, a.update_by, a.update_time, a.remark, a.del_flag
+    </sql>
+
+    <!-- 刻意不提供 update / delete：到货登记提交后不可改删（F-06） -->
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizArrivalRecord">
+        SELECT <include refid="cols"/>, p.name AS product_name, w.name AS area_name, o.order_no AS purchase_no,
+               s.name AS supplier_name
+        FROM biz_arrival_record a
+        LEFT JOIN biz_product p ON p.id = a.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = a.area_id
+        LEFT JOIN biz_purchase_order o ON o.id = a.purchase_id
+        LEFT JOIN biz_supplier s ON s.id = o.supplier_id
+        WHERE a.id = #{id} AND a.del_flag = '0'
+    </select>
+
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizArrivalRecord"
+            resultType="com.ruoyi.biz.domain.entity.BizArrivalRecord">
+        SELECT <include refid="cols"/>, p.name AS product_name, w.name AS area_name, o.order_no AS purchase_no,
+               s.name AS supplier_name
+        FROM biz_arrival_record a
+        LEFT JOIN biz_product p ON p.id = a.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = a.area_id
+        LEFT JOIN biz_purchase_order o ON o.id = a.purchase_id
+        LEFT JOIN biz_supplier s ON s.id = o.supplier_id
+        <where>
+        a.del_flag = '0'
+        <if test="arrivalNo != null and arrivalNo != ''">AND a.arrival_no LIKE CONCAT('%', #{arrivalNo}, '%')</if>
+        <if test="purchaseId != null">AND a.purchase_id = #{purchaseId}</if>
+        <if test="purchaseItemId != null">AND a.purchase_item_id = #{purchaseItemId}</if>
+        <if test="productId != null">AND a.product_id = #{productId}</if>
+        <if test="areaId != null">AND a.area_id = #{areaId}</if>
+        <if test="qualityResult != null and qualityResult != ''">AND a.quality_result = #{qualityResult}</if>
+        <if test="params.beginTime != null and params.beginTime != ''">AND a.arrival_time &gt;= CONCAT(#{params.beginTime}, ' 00:00:00')</if>
+        <if test="params.endTime != null and params.endTime != ''">AND a.arrival_time &lt;= CONCAT(#{params.endTime}, ' 23:59:59')</if>
+        </where>
+        ORDER BY a.id DESC
+    </select>
+
+    <select id="selectByPurchaseId" resultType="com.ruoyi.biz.domain.entity.BizArrivalRecord">
+        SELECT <include refid="cols"/>, p.name AS product_name, w.name AS area_name, o.order_no AS purchase_no
+        FROM biz_arrival_record a
+        LEFT JOIN biz_product p ON p.id = a.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = a.area_id
+        LEFT JOIN biz_purchase_order o ON o.id = a.purchase_id
+        WHERE a.purchase_id = #{purchaseId} AND a.del_flag = '0'
+        ORDER BY a.id ASC
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizArrivalRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_arrival_record
+        (arrival_no, purchase_id, purchase_item_id, product_id, area_id, arrival_qty,
+         loss_qty, loss_reason, loss_bearer, quality_result, reject_qty, reject_reason,
+         in_qty, settle_qty, unit_cost, arrival_time, arrived_by, stock_in_id,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{arrivalNo}, #{purchaseId}, #{purchaseItemId}, #{productId}, #{areaId}, #{arrivalQty},
+         #{lossQty}, #{lossReason}, #{lossBearer}, #{qualityResult}, #{rejectQty}, #{rejectReason},
+         #{inQty}, #{settleQty}, #{unitCost}, #{arrivalTime}, #{arrivedBy}, #{stockInId},
+         #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+
+    <update id="updateStockInId" parameterType="com.ruoyi.biz.domain.entity.BizArrivalRecord">
+        UPDATE biz_arrival_record SET stock_in_id = #{stockInId}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+</mapper>

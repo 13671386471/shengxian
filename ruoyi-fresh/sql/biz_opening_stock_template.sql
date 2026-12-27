@@ -1,0 +1,24 @@
+-- ------------------------------------------------------------
+-- 期初库存导入模板（阶段 6 / T-02）
+-- 口径：设计文档 9.3 —— 期初库存必须通过 InventoryService.change 写入 INIT 流水，
+--       使 biz_inventory.qty 与 biz_inventory_flow 逐笔累加一致（D-02 恒等式）。
+-- 严禁直接 INSERT/UPDATE biz_inventory。
+--
+-- 导入方式：逐条调用受控接口（需 biz:inventory:init 权限，admin 默认拥有）
+--   POST /api/pc/inventory/init
+--   {"productId":1,"areaId":1,"qty":100.000,"unitCost":3.0000,"requestNo":"INIT-1"}
+-- 幂等：requestNo 全局唯一且冻结，重试沿用同一值；重复提交返回「操作已提交」。
+--
+-- 校验 SQL（应返回空结果集）：
+--   SELECT i.product_id, i.area_id, i.qty, COALESCE(SUM(f.change_qty),0) AS flow_qty
+--   FROM biz_inventory i
+--   LEFT JOIN biz_inventory_flow f ON f.product_id=i.product_id AND f.area_id=i.area_id
+--   WHERE i.del_flag='0'
+--   GROUP BY i.product_id, i.area_id, i.qty
+--   HAVING i.qty <> COALESCE(SUM(f.change_qty),0);
+-- ------------------------------------------------------------
+
+-- 示例（上线时按实际商品/库区/成本替换，建议由脚本批量调用接口）：
+-- productId | areaId | qty     | unitCost | 说明
+-- 1         | 1      | 100.000 | 3.0000   | 常温区期初
+-- 1         | 2      | 20.000  | 3.0000   | 冷藏区期初

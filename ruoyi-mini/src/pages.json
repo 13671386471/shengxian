@@ -1,0 +1,36 @@
+{
+  "pages": [
+    { "path": "pages/login/index", "style": { "navigationBarTitleText": "食材配送 · 登录入口" } },
+    { "path": "pages/bind/index", "style": { "navigationBarTitleText": "客户绑定" } },
+    { "path": "pages/customer/goods/index", "style": { "navigationBarTitleText": "商品下单" } },
+    { "path": "pages/customer/cart/index", "style": { "navigationBarTitleText": "购物车与确认下单" } },
+    { "path": "pages/customer/orderList/index", "style": { "navigationBarTitleText": "我的订单" } },
+    { "path": "pages/customer/orderDetail/index", "style": { "navigationBarTitleText": "订单详情" } },
+    { "path": "pages/customer/debt/index", "style": { "navigationBarTitleText": "欠款与对账" } },
+    { "path": "pages/customer/statement/index", "style": { "navigationBarTitleText": "对账单明细" } },
+    { "path": "pages/staff/login/index", "style": { "navigationBarTitleText": "员工登录" } },
+    { "path": "pages/staff/arrival/index", "style": { "navigationBarTitleText": "采购到货登记" } },
+    { "path": "pages/staff/sort/index", "style": { "navigationBarTitleText": "分拣任务" } },
+    { "path": "pages/staff/deliver/index", "style": { "navigationBarTitleText": "配送与发货" } },
+    { "path": "pages/staff/remark/index", "style": { "navigationBarTitleText": "配送备注" } },
+    { "path": "pages/staff/check/index", "style": { "navigationBarTitleText": "扫码盘点" } },
+    { "path": "pages/staff/profile/index", "style": { "navigationBarTitleText": "个人中心" } }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "食材配送",
+    "navigationBarBackgroundColor": "#F8F8F8",
+    "backgroundColor": "#F8F8F8"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#07c160",
+    "backgroundColor": "#ffffff",
+    "list": [
+      { "pagePath": "pages/customer/goods/index", "text": "下单" },
+      { "pagePath": "pages/customer/orderList/index", "text": "订单" },
+      { "pagePath": "pages/customer/debt/index", "text": "对账" },
+      { "pagePath": "pages/staff/profile/index", "text": "我的" }
+    ]
+  }
+}

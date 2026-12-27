@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizStockCheckMapper">
+    <sql id="cols">c.id, c.check_no, c.parent_check_id, c.is_recheck, c.status, c.check_user_id,
+        c.submit_time, c.create_by, c.create_time, c.update_by, c.update_time, c.remark, c.del_flag</sql>
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizStockCheck">
+        SELECT <include refid="cols"/>,
+               (SELECT COUNT(*) FROM biz_stock_check_item i WHERE i.check_id=c.id AND i.del_flag='0') AS item_count,
+               (SELECT COALESCE(SUM(i.gain_qty),0) FROM biz_stock_check_item i WHERE i.check_id=c.id AND i.del_flag='0') AS total_gain,
+               (SELECT COALESCE(SUM(i.loss_qty),0) FROM biz_stock_check_item i WHERE i.check_id=c.id AND i.del_flag='0') AS total_loss
+        FROM biz_stock_check c WHERE c.id=#{id} AND c.del_flag='0'
+    </select>
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizStockCheck"
+            resultType="com.ruoyi.biz.domain.entity.BizStockCheck">
+        SELECT <include refid="cols"/>,
+               (SELECT COUNT(*) FROM biz_stock_check_item i WHERE i.check_id=c.id AND i.del_flag='0') AS item_count,
+               (SELECT COALESCE(SUM(i.gain_qty),0) FROM biz_stock_check_item i WHERE i.check_id=c.id AND i.del_flag='0') AS total_gain,
+               (SELECT COALESCE(SUM(i.loss_qty),0) FROM biz_stock_check_item i WHERE i.check_id=c.id AND i.del_flag='0') AS total_loss
+        FROM biz_stock_check c
+        <where>c.del_flag='0'
+        <if test="checkNo != null and checkNo != ''">AND c.check_no LIKE CONCAT('%',#{checkNo},'%')</if>
+        <if test="status != null and status != ''">AND c.status=#{status}</if>
+        <if test="isRecheck != null and isRecheck != ''">AND c.is_recheck=#{isRecheck}</if>
+        </where> ORDER BY c.id DESC
+    </select>
+    <select id="selectChecking" resultType="com.ruoyi.biz.domain.entity.BizStockCheck">
+        SELECT <include refid="cols"/>,
+               (SELECT COUNT(*) FROM biz_stock_check_item i WHERE i.check_id=c.id AND i.del_flag='0') AS item_count
+        FROM biz_stock_check c WHERE c.del_flag='0' AND c.status='CHECKING' ORDER BY c.id DESC
+    </select>
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizStockCheck"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_stock_check
+        (check_no, parent_check_id, is_recheck, status, check_user_id, submit_time,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES (#{checkNo}, #{parentCheckId}, #{isRecheck}, #{status}, #{checkUserId}, #{submitTime},
+         #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+    <update id="updateStatus" parameterType="com.ruoyi.biz.domain.entity.BizStockCheck">
+        UPDATE biz_stock_check SET status=#{status}, submit_time=#{submitTime},
+            update_by=#{updateBy}, update_time=NOW()
+        WHERE id=#{id} AND del_flag='0'
+    </update>
+</mapper>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizStockInItemMapper">
+    <select id="selectByStockInId" resultType="com.ruoyi.biz.domain.entity.BizStockInItem">
+        SELECT i.id, i.stock_in_id, i.arrival_record_id, i.product_id, i.area_id, i.in_qty,
+               i.unit_cost, i.amount, i.create_by, i.create_time, i.update_by, i.update_time,
+               i.remark, i.del_flag, p.name AS product_name, p.base_unit, w.name AS area_name
+        FROM biz_stock_in_item i
+        LEFT JOIN biz_product p ON p.id = i.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = i.area_id
+        WHERE i.stock_in_id = #{stockInId} AND i.del_flag = '0'
+        ORDER BY i.id ASC
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizStockInItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_stock_in_item
+        (stock_in_id, arrival_record_id, product_id, area_id, in_qty, unit_cost, amount,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{stockInId}, #{arrivalRecordId}, #{productId}, #{areaId}, #{inQty}, #{unitCost}, #{amount},
+         #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+</mapper>

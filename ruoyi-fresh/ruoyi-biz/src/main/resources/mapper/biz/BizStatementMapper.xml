@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizStatementMapper">
+    <sql id="cols">t.id, t.statement_no, t.customer_id, t.period, t.begin_amount, t.occurred_amount,
+        t.received_amount, t.end_amount, t.sales_order_count, t.create_by, t.create_time, t.update_by, t.update_time, t.remark, t.del_flag</sql>
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizStatement">
+        SELECT <include refid="cols"/>, c.name AS customer_name
+        FROM biz_statement t LEFT JOIN biz_customer c ON c.id=t.customer_id
+        WHERE t.id=#{id} AND t.del_flag='0'
+    </select>
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizStatement"
+            resultType="com.ruoyi.biz.domain.entity.BizStatement">
+        SELECT <include refid="cols"/>, c.name AS customer_name
+        FROM biz_statement t LEFT JOIN biz_customer c ON c.id=t.customer_id
+        <where>t.del_flag='0'
+        <if test="customerId != null">AND t.customer_id=#{customerId}</if>
+        <if test="period != null and period != ''">AND t.period=#{period}</if>
+        <if test="statementNo != null and statementNo != ''">AND t.statement_no LIKE CONCAT('%',#{statementNo},'%')</if>
+        <if test="salesmanId != null">AND EXISTS (SELECT 1 FROM biz_customer c2 WHERE c2.id=t.customer_id AND c2.salesman_id=#{salesmanId})</if>
+        </where> ORDER BY t.period DESC, t.id DESC
+    </select>
+    <select id="selectByCustomerPeriod" resultType="com.ruoyi.biz.domain.entity.BizStatement">
+        SELECT <include refid="cols"/> FROM biz_statement t
+        WHERE t.customer_id=#{customerId} AND t.period=#{period} AND t.del_flag='0' LIMIT 1
+    </select>
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizStatement"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_statement
+        (statement_no, customer_id, period, begin_amount, occurred_amount, received_amount,
+         end_amount, sales_order_count, create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES (#{statementNo}, #{customerId}, #{period}, #{beginAmount}, #{occurredAmount},
+         #{receivedAmount}, #{endAmount}, #{salesOrderCount}, #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+    <!-- 期初欠款 = 本期前应收 − 本期前对应收款 -->
+    <select id="beginReceivable" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(o.receivable_amount),0) FROM biz_sales_order o
+        WHERE o.customer_id=#{customerId} AND o.del_flag='0'
+          AND o.status IN ('DELIVERING','COMPLETED') AND o.deliver_time &lt; CONCAT(#{periodStart},' 00:00:00')
+    </select>
+    <select id="beginReceived" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(p.amount),0) FROM biz_payment_record p
+        JOIN biz_sales_order o ON o.id=p.sales_id
+        WHERE o.customer_id=#{customerId} AND p.del_flag='0'
+          AND o.deliver_time &lt; CONCAT(#{periodStart},' 00:00:00')
+    </select>
+    <select id="occurredAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(o.receivable_amount),0) FROM biz_sales_order o
+        WHERE o.customer_id=#{customerId} AND o.del_flag='0' AND o.status IN ('DELIVERING','COMPLETED')
+          AND o.deliver_time &gt;= CONCAT(#{periodStart},' 00:00:00')
+          AND o.deliver_time &lt;= CONCAT(#{periodEnd},' 23:59:59')
+    </select>
+    <select id="receivedAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount),0) FROM biz_payment_record
+        WHERE customer_id=#{customerId} AND del_flag='0'
+          AND pay_time &gt;= CONCAT(#{periodStart},' 00:00:00')
+          AND pay_time &lt;= CONCAT(#{periodEnd},' 23:59:59')
+    </select>
+    <select id="periodOrders" resultType="java.util.LinkedHashMap">
+        SELECT o.id AS sales_id, o.order_no AS order_no, o.deliver_time AS deliver_time,
+               o.receivable_amount AS receivable_amount,
+               COALESCE(paid.amount,0) AS received_amount,
+               (o.receivable_amount - COALESCE(paid.amount,0)) AS unpaid_amount
+        FROM biz_sales_order o
+        LEFT JOIN (SELECT sales_id, SUM(amount) amount FROM biz_payment_record WHERE del_flag='0' GROUP BY sales_id) paid
+          ON paid.sales_id=o.id
+        WHERE o.customer_id=#{customerId} AND o.del_flag='0' AND o.status IN ('DELIVERING','COMPLETED')
+          AND o.deliver_time &gt;= CONCAT(#{periodStart},' 00:00:00')
+          AND o.deliver_time &lt;= CONCAT(#{periodEnd},' 23:59:59')
+        ORDER BY o.deliver_time ASC
+    </select>
+</mapper>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizSalesItemMapper">
+    <sql id="cols">
+        i.id, i.sales_id, i.product_id, i.spec, i.unit, i.convert_rate, i.order_qty,
+        i.order_base_qty, i.actual_qty, i.actual_base_qty, i.sale_price, i.line_amount,
+        i.locked_qty, i.lock_area_id, i.create_by, i.create_time, i.update_by, i.update_time,
+        i.remark, i.del_flag
+    </sql>
+    <sql id="derived">p.name AS product_name, p.base_unit, p.aux_unit, w.name AS area_name</sql>
+
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizSalesItem">
+        SELECT <include refid="cols"/>, <include refid="derived"/>
+        FROM biz_sales_item i LEFT JOIN biz_product p ON p.id = i.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = i.lock_area_id
+        WHERE i.id = #{id} AND i.del_flag = '0'
+    </select>
+    <select id="selectForUpdate" resultType="com.ruoyi.biz.domain.entity.BizSalesItem">
+        SELECT <include refid="cols"/> FROM biz_sales_item i
+        WHERE i.id = #{id} AND i.del_flag = '0' FOR UPDATE
+    </select>
+    <select id="selectBySalesId" resultType="com.ruoyi.biz.domain.entity.BizSalesItem">
+        SELECT <include refid="cols"/>, <include refid="derived"/>
+        FROM biz_sales_item i LEFT JOIN biz_product p ON p.id = i.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = i.lock_area_id
+        WHERE i.sales_id = #{salesId} AND i.del_flag = '0' ORDER BY i.id ASC
+    </select>
+    <select id="selectLockedTimeout" resultType="com.ruoyi.biz.domain.entity.BizSalesItem">
+        SELECT i.* FROM biz_sales_item i JOIN biz_sales_order o ON o.id = i.sales_id
+        WHERE i.del_flag='0' AND i.locked_qty &gt; 0 AND o.del_flag='0'
+          AND o.status IN
+          <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+          AND i.create_time &lt; DATE_SUB(NOW(), INTERVAL #{hours} HOUR)
+    </select>
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizSalesItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_sales_item
+        (sales_id, product_id, spec, unit, convert_rate, order_qty, order_base_qty,
+         actual_qty, actual_base_qty, sale_price, line_amount, locked_qty, lock_area_id,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{salesId}, #{productId}, #{spec}, #{unit}, #{convertRate}, #{orderQty}, #{orderBaseQty},
+         NULL, NULL, #{salePrice}, #{lineAmount}, 0, NULL,
+         #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+    <insert id="insertBatch">
+        INSERT INTO biz_sales_item
+        (sales_id, product_id, spec, unit, convert_rate, order_qty, order_base_qty,
+         actual_qty, actual_base_qty, sale_price, line_amount, locked_qty, lock_area_id,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        <foreach collection="list" item="it" separator=",">
+        (#{it.salesId}, #{it.productId}, #{it.spec}, #{it.unit}, #{it.convertRate}, #{it.orderQty},
+         #{it.orderBaseQty}, NULL, NULL, #{it.salePrice}, #{it.lineAmount}, 0, NULL,
+         #{it.createBy}, NOW(), #{it.updateBy}, NOW(), #{it.remark}, '0')
+        </foreach>
+    </insert>
+    <update id="update" parameterType="com.ruoyi.biz.domain.entity.BizSalesItem">
+        UPDATE biz_sales_item SET sale_price = #{salePrice}, line_amount = #{lineAmount},
+            remark = #{remark}, update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+    <update id="updateActual">
+        UPDATE biz_sales_item SET actual_qty = #{actualQty}, actual_base_qty = #{actualBaseQty},
+            line_amount = #{lineAmount}, update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+    <update id="updateLock">
+        UPDATE biz_sales_item SET locked_qty = #{lockedQty}, lock_area_id = #{lockAreaId},
+            update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+    <delete id="deleteBySalesId">DELETE FROM biz_sales_item WHERE sales_id = #{salesId}</delete>
+</mapper>

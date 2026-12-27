@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizStockOutMapper">
+    <sql id="cols">
+        k.id, k.stock_out_no, k.sales_id, k.customer_id, k.out_time, k.operator_id,
+        k.total_amount, k.create_by, k.create_time, k.update_by, k.update_time, k.remark, k.del_flag
+    </sql>
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizStockOut">
+        SELECT <include refid="cols"/>, c.name AS customer_name, o.order_no AS order_no
+        FROM biz_stock_out k
+        LEFT JOIN biz_customer c ON c.id = k.customer_id
+        LEFT JOIN biz_sales_order o ON o.id = k.sales_id
+        WHERE k.id = #{id} AND k.del_flag = '0'
+    </select>
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizStockOut"
+            resultType="com.ruoyi.biz.domain.entity.BizStockOut">
+        SELECT <include refid="cols"/>, c.name AS customer_name, o.order_no AS order_no
+        FROM biz_stock_out k
+        LEFT JOIN biz_customer c ON c.id = k.customer_id
+        LEFT JOIN biz_sales_order o ON o.id = k.sales_id
+        <where>
+        k.del_flag = '0'
+        <if test="stockOutNo != null and stockOutNo != ''">AND k.stock_out_no LIKE CONCAT('%', #{stockOutNo}, '%')</if>
+        <if test="salesId != null">AND k.sales_id = #{salesId}</if>
+        <if test="customerId != null">AND k.customer_id = #{customerId}</if>
+        <if test="params.beginTime != null and params.beginTime != ''">AND k.out_time &gt;= CONCAT(#{params.beginTime}, ' 00:00:00')</if>
+        <if test="params.endTime != null and params.endTime != ''">AND k.out_time &lt;= CONCAT(#{params.endTime}, ' 23:59:59')</if>
+        </where>
+        ORDER BY k.id DESC
+    </select>
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizStockOut"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_stock_out
+        (stock_out_no, sales_id, customer_id, out_time, operator_id, total_amount,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{stockOutNo}, #{salesId}, #{customerId}, #{outTime}, #{operatorId}, #{totalAmount},
+         #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+</mapper>

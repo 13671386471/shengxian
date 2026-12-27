@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizStockCheckItemMapper">
+    <select id="selectByCheckId" resultType="com.ruoyi.biz.domain.entity.BizStockCheckItem">
+        SELECT i.*, p.name AS product_name, p.base_unit, p.barcode, p.pinyin_code, w.name AS area_name
+        FROM biz_stock_check_item i LEFT JOIN biz_product p ON p.id=i.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id=i.area_id
+        WHERE i.check_id=#{checkId} AND i.del_flag='0' ORDER BY i.id ASC
+    </select>
+    <select id="selectByCheckAndProduct" resultType="com.ruoyi.biz.domain.entity.BizStockCheckItem">
+        SELECT * FROM biz_stock_check_item WHERE check_id=#{checkId} AND product_id=#{productId}
+          AND area_id=#{areaId} AND del_flag='0' LIMIT 1
+    </select>
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizStockCheckItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_stock_check_item
+        (check_id, product_id, area_id, book_qty, actual_qty, gain_qty, loss_qty,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES (#{checkId}, #{productId}, #{areaId}, #{bookQty}, #{actualQty}, #{gainQty}, #{lossQty},
+         #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+    <insert id="insertBatch">
+        INSERT INTO biz_stock_check_item
+        (check_id, product_id, area_id, book_qty, actual_qty, gain_qty, loss_qty,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        <foreach collection="list" item="it" separator=",">
+        (#{it.checkId}, #{it.productId}, #{it.areaId}, #{it.bookQty}, 0, 0, 0,
+         #{it.createBy}, NOW(), #{it.updateBy}, NOW(), #{it.remark}, '0')
+        </foreach>
+    </insert>
+    <update id="addActual">
+        UPDATE biz_stock_check_item SET actual_qty = actual_qty + #{delta},
+            update_by=#{updateBy}, update_time=NOW()
+        WHERE id=#{id} AND del_flag='0'
+    </update>
+    <update id="updateResult">
+        UPDATE biz_stock_check_item SET actual_qty=#{actualQty}, gain_qty=#{gainQty}, loss_qty=#{lossQty},
+            update_by=#{updateBy}, update_time=NOW()
+        WHERE id=#{id} AND del_flag='0'
+    </update>
+</mapper>

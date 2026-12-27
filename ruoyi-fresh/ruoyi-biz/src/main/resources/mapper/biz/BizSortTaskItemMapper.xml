@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizSortTaskItemMapper">
+    <select id="selectByTaskId" resultType="com.ruoyi.biz.domain.entity.BizSortTaskItem">
+        SELECT i.*, p.name AS product_name, p.base_unit, si.unit AS unit, si.convert_rate AS convert_rate, w.name AS area_name,
+               o.order_no AS order_no, c.name AS customer_name
+        FROM biz_sort_task_item i
+        LEFT JOIN biz_sales_item si ON si.id = i.sales_item_id
+        LEFT JOIN biz_product p ON p.id = si.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = i.area_id
+        LEFT JOIN biz_sales_order o ON o.id = i.sales_id
+        LEFT JOIN biz_customer c ON c.id = o.customer_id
+        WHERE i.task_id = #{taskId} AND i.del_flag = '0' ORDER BY i.id ASC
+    </select>
+    <select id="selectBySalesItemIds" resultType="com.ruoyi.biz.domain.entity.BizSortTaskItem">
+        SELECT * FROM biz_sort_task_item WHERE del_flag='0' AND sales_item_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizSortTaskItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_sort_task_item
+        (task_id, sales_id, sales_item_id, area_id, order_base_qty, actual_base_qty, diff_base_qty,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{taskId}, #{salesId}, #{salesItemId}, #{areaId}, #{orderBaseQty}, #{actualBaseQty},
+         #{diffBaseQty}, #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+    <update id="updateActual">
+        UPDATE biz_sort_task_item SET actual_base_qty = #{actualBaseQty}, diff_base_qty = #{diffBaseQty},
+            update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+</mapper>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizPricePlanMapper">
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizPricePlan">
+        SELECT id, name, target_type, target_id, effective_time, expire_time, status, create_by, create_time, update_by, update_time, remark
+        FROM biz_price_plan WHERE id = #{id}
+    </select>
+
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizPricePlan"
+            resultType="com.ruoyi.biz.domain.entity.BizPricePlan">
+        SELECT id, name, target_type, target_id, effective_time, expire_time, status, create_by, create_time, update_by, update_time, remark
+        FROM biz_price_plan
+        <where>
+        del_flag = '0'
+        <if test="name != null and name != ''">AND name LIKE CONCAT('%', #{name}, '%')</if>
+        <if test="targetType != null and targetType != ''">AND target_type = #{targetType}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizPricePlan"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_price_plan
+        (id, name, target_type, target_id, effective_time, expire_time, status, create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{id}, #{name}, #{targetType}, #{targetId}, #{effectiveTime}, #{expireTime}, #{status}, #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+
+    <update id="update" parameterType="com.ruoyi.biz.domain.entity.BizPricePlan">
+        UPDATE biz_price_plan
+        SET name = #{name},
+        target_type = #{targetType},
+        target_id = #{targetId},
+        effective_time = #{effectiveTime},
+        expire_time = #{expireTime},
+        status = #{status},
+        update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM biz_price_plan WHERE id = #{id}
+    </delete>
+</mapper>

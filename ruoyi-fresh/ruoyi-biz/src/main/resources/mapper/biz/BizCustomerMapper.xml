@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizCustomerMapper">
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizCustomer">
+        SELECT id, name, level, credit_days, credit_start_basis, price_plan_id, salesman_id, route_id, phone, address, status, create_by, create_time, update_by, update_time, remark
+        FROM biz_customer WHERE id = #{id}
+    </select>
+
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizCustomer"
+            resultType="com.ruoyi.biz.domain.entity.BizCustomer">
+        SELECT id, name, level, credit_days, credit_start_basis, price_plan_id, salesman_id, route_id, phone, address, status, create_by, create_time, update_by, update_time, remark
+        FROM biz_customer
+        <where>
+        del_flag = '0'
+        <if test="name != null and name != ''">AND name LIKE CONCAT('%', #{name}, '%')</if>
+        <if test="level != null and level != ''">AND level = #{level}</if>
+        <if test="phone != null and phone != ''">AND phone LIKE CONCAT('%', #{phone}, '%')</if>
+        <if test="salesmanId != null">AND salesman_id = #{salesmanId}</if>
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizCustomer"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_customer
+        (id, name, level, credit_days, credit_start_basis, price_plan_id, salesman_id, route_id, phone, address, status, create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{id}, #{name}, #{level}, #{creditDays}, #{creditStartBasis}, #{pricePlanId}, #{salesmanId}, #{routeId}, #{phone}, #{address}, #{status}, #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+
+    <update id="update" parameterType="com.ruoyi.biz.domain.entity.BizCustomer">
+        UPDATE biz_customer
+        SET name = #{name},
+        level = #{level},
+        credit_days = #{creditDays},
+        credit_start_basis = #{creditStartBasis},
+        price_plan_id = #{pricePlanId},
+        salesman_id = #{salesmanId},
+        route_id = #{routeId},
+        phone = #{phone},
+        address = #{address},
+        status = #{status},
+        update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM biz_customer WHERE id = #{id}
+    </delete>
+</mapper>

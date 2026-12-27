@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizReportMapper">
+    <sql id="dimExpr">
+        <choose>
+            <when test="dim == 'year'">DATE_FORMAT(%s, '%%Y')</when>
+            <when test="dim == 'month'">DATE_FORMAT(%s, '%%Y-%%m')</when>
+            <otherwise>DATE_FORMAT(%s, '%%Y-%%m-%%d')</otherwise>
+        </choose>
+    </sql>
+    <!-- 采购汇总：按日/月/年 × 供应商 / 品类 -->
+    <select id="purchase" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(a.arrival_time,
+            <choose><when test="dim == 'year'">'%Y'</when><when test="dim == 'month'">'%Y-%m'</when><otherwise>'%Y-%m-%d'</otherwise></choose>
+            ) AS period,
+            s.name AS supplier_name, p.category AS category,
+            COUNT(*) AS arrival_count,
+            COALESCE(SUM(a.in_qty),0) AS in_qty,
+            COALESCE(SUM(a.in_qty * a.unit_cost),0) AS amount
+        FROM biz_arrival_record a
+        JOIN biz_purchase_order o ON o.id = a.purchase_id
+        LEFT JOIN biz_supplier s ON s.id = o.supplier_id
+        LEFT JOIN biz_product p ON p.id = a.product_id
+        WHERE a.del_flag='0' AND o.del_flag='0'
+        <if test="beginTime != null and beginTime != ''">AND a.arrival_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND a.arrival_time &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        <if test="supplierId != null">AND o.supplier_id = #{supplierId}</if>
+        <if test="category != null and category != ''">AND p.category = #{category}</if>
+        GROUP BY period, s.name, p.category ORDER BY period DESC
+    </select>
+    <!-- 销售汇总：按日/月/年 × 客户 / 品类 / 业务员 -->
+    <select id="sales" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(k.out_time,
+            <choose><when test="dim == 'year'">'%Y'</when><when test="dim == 'month'">'%Y-%m'</when><otherwise>'%Y-%m-%d'</otherwise></choose>
+            ) AS period,
+            c.name AS customer_name, p.category AS category, u.user_name AS salesman_name,
+            COUNT(DISTINCT k.id) AS out_count,
+            COALESCE(SUM(i.out_qty),0) AS out_qty,
+            COALESCE(SUM(i.line_amount),0) AS amount,
+            COALESCE(SUM(i.cost_amount),0) AS cost_amount
+        FROM biz_stock_out k
+        JOIN biz_stock_out_item i ON i.stock_out_id = k.id
+        LEFT JOIN biz_customer c ON c.id = k.customer_id
+        LEFT JOIN biz_product p ON p.id = i.product_id
+        LEFT JOIN biz_sales_order o ON o.id = k.sales_id
+        LEFT JOIN sys_user u ON u.user_id = o.salesman_id
+        WHERE k.del_flag='0' AND i.del_flag='0'
+        <if test="beginTime != null and beginTime != ''">AND k.out_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND k.out_time &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        <if test="customerId != null">AND k.customer_id = #{customerId}</if>
+        <if test="category != null and category != ''">AND p.category = #{category}</if>
+        <if test="salesmanId != null">AND o.salesman_id = #{salesmanId}</if>
+        GROUP BY period, c.name, p.category, u.user_name ORDER BY period DESC
+    </select>
+    <!-- 损耗汇总：按环节 -->
+    <select id="loss" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(l.create_time,
+            <choose><when test="dim == 'year'">'%Y'</when><when test="dim == 'month'">'%Y-%m'</when><otherwise>'%Y-%m-%d'</otherwise></choose>
+            ) AS period,
+            l.loss_stage AS loss_stage, p.category AS category,
+            COUNT(*) AS loss_count, COALESCE(SUM(l.loss_qty),0) AS loss_qty
+        FROM biz_stock_loss l LEFT JOIN biz_product p ON p.id = l.product_id
+        WHERE l.del_flag='0'
+        <if test="beginTime != null and beginTime != ''">AND l.create_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND l.create_time &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        <if test="lossStage != null and lossStage != ''">AND l.loss_stage = #{lossStage}</if>
+        GROUP BY period, l.loss_stage, p.category
+        <if test="lossStage == null or lossStage == '' or lossStage == 'ARRIVAL_LOSS'">
+        UNION ALL
+        SELECT DATE_FORMAT(a.arrival_time,
+            <choose><when test="dim == 'year'">'%Y'</when><when test="dim == 'month'">'%Y-%m'</when><otherwise>'%Y-%m-%d'</otherwise></choose>
+            ) AS period,
+            'ARRIVAL_LOSS' AS loss_stage, p.category AS category,
+            COUNT(*) AS loss_count, COALESCE(SUM(a.loss_qty),0) AS loss_qty
+        FROM biz_arrival_record a LEFT JOIN biz_product p ON p.id = a.product_id
+        WHERE a.del_flag='0' AND a.loss_qty &gt; 0
+        <if test="beginTime != null and beginTime != ''">AND a.arrival_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND a.arrival_time &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        GROUP BY period, p.category
+        </if>
+        ORDER BY period DESC
+    </select>
+    <!-- 欠款台账：欠款 = 应收 − 累计收款，账期自发货确认日起算 -->
+    <select id="debt" resultType="java.util.LinkedHashMap">
+        SELECT c.id AS customer_id, c.name AS customer_name, c.level AS level, c.credit_days AS credit_days,
+               COUNT(o.id) AS order_count,
+               COALESCE(SUM(o.receivable_amount),0) AS receivable_amount,
+               COALESCE(SUM(paid.amount),0) AS paid_amount,
+               COALESCE(SUM(o.receivable_amount),0) - COALESCE(SUM(paid.amount),0) AS unpaid_amount,
+               MAX(o.deliver_time) AS last_deliver_time,
+               DATE_ADD(MAX(o.deliver_time), INTERVAL COALESCE(c.credit_days,0) DAY) AS due_date
+        FROM biz_customer c
+        JOIN biz_sales_order o ON o.customer_id = c.id AND o.del_flag='0' AND o.status IN ('DELIVERING','COMPLETED')
+        LEFT JOIN (SELECT sales_id, SUM(amount) amount FROM biz_payment_record WHERE del_flag='0' GROUP BY sales_id) paid
+          ON paid.sales_id = o.id
+        WHERE c.del_flag='0'
+        <if test="customerId != null">AND c.id = #{customerId}</if>
+        <if test="salesmanId != null">AND c.salesman_id = #{salesmanId}</if>
+        GROUP BY c.id, c.name, c.level, c.credit_days ORDER BY unpaid_amount DESC
+    </select>
+    <select id="creditRemind" resultType="java.util.LinkedHashMap">
+        SELECT c.id AS customer_id, c.name AS customer_name,
+               SUM(o.receivable_amount - COALESCE(paid.amount,0)) AS unpaid_amount,
+               MIN(DATE_ADD(o.deliver_time, INTERVAL COALESCE(c.credit_days,0) DAY)) AS due_date
+        FROM biz_sales_order o JOIN biz_customer c ON c.id = o.customer_id
+        LEFT JOIN (SELECT sales_id, SUM(amount) amount FROM biz_payment_record WHERE del_flag='0' GROUP BY sales_id) paid
+          ON paid.sales_id = o.id
+        WHERE o.del_flag='0' AND o.status IN ('DELIVERING','COMPLETED')
+          AND DATE_ADD(o.deliver_time, INTERVAL COALESCE(c.credit_days,0) DAY) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+          AND (o.receivable_amount - COALESCE(paid.amount,0)) &gt; 0
+        GROUP BY c.id, c.name
+    </select>
+    <select id="stockWarn" resultType="java.util.LinkedHashMap">
+        SELECT i.product_id, p.name AS product_name, i.area_id, w.name AS area_name,
+               (i.qty - i.lock_qty) AS available_qty, p.min_stock
+        FROM biz_inventory i JOIN biz_product p ON p.id = i.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = i.area_id
+        WHERE i.del_flag='0' AND p.del_flag='0' AND p.min_stock &gt; 0
+          AND (i.qty - i.lock_qty) &lt; p.min_stock
+        ORDER BY available_qty ASC
+    </select>
+    <select id="countExport" resultType="long">
+        <choose>
+        <when test="type == 'sales'">
+            SELECT COUNT(*) FROM biz_stock_out_item i JOIN biz_stock_out k ON k.id=i.stock_out_id
+            WHERE k.del_flag='0' AND i.del_flag='0'
+        <if test="salesmanId != null">AND EXISTS (SELECT 1 FROM biz_sales_order so2 WHERE so2.id=k.sales_id AND so2.salesman_id=#{salesmanId})</if>
+        <if test="beginTime != null and beginTime != ''">AND k.create_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND k.create_time &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        </when>
+        <when test="type == 'purchase'">
+            SELECT COUNT(*) FROM biz_stock_in_item i JOIN biz_stock_in k ON k.id=i.stock_in_id
+            WHERE k.del_flag='0' AND i.del_flag='0'
+        <if test="beginTime != null and beginTime != ''">AND k.create_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND k.create_time &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        </when>
+        <when test="type == 'loss'">
+            SELECT COUNT(*) FROM biz_stock_loss l WHERE l.del_flag='0'
+        <if test="beginTime != null and beginTime != ''">AND l.create_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND l.create_time &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        </when>
+        <when test="type == 'payment'">
+            SELECT COUNT(*) FROM biz_payment_record p WHERE p.del_flag='0'
+        <if test="salesmanId != null">AND EXISTS (SELECT 1 FROM biz_customer c2 WHERE c2.id=p.customer_id AND c2.salesman_id=#{salesmanId})</if>
+        <if test="beginTime != null and beginTime != ''">AND p.pay_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND p.pay_time &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        </when>
+        <when test="type == 'flow'">
+            SELECT COUNT(*) FROM biz_inventory_flow f WHERE 1=1
+        <if test="beginTime != null and beginTime != ''">AND f.create_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND f.create_time &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        </when>
+        <otherwise>
+            SELECT COUNT(*) FROM biz_sales_order o WHERE o.del_flag='0'
+        <if test="salesmanId != null">AND o.salesman_id=#{salesmanId}</if>
+        <if test="beginTime != null and beginTime != ''">AND o.order_date &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND o.order_date &lt;= CONCAT(#{endTime},' 23:59:59')</if>
+        </otherwise>
+        </choose>
+    </select>
+    <select id="exportData" resultType="java.util.LinkedHashMap">
+        <choose>
+        <when test="type == 'sales'">
+            SELECT k.stock_out_no AS biz_no, k.out_time AS biz_time, c.name AS party, p.name AS product_name,
+                   i.out_qty AS qty, i.unit_cost AS unit_cost, i.cost_amount AS cost_amount,
+                   i.sale_price AS price, i.line_amount AS amount
+            FROM biz_stock_out_item i JOIN biz_stock_out k ON k.id=i.stock_out_id
+            LEFT JOIN biz_customer c ON c.id=k.customer_id LEFT JOIN biz_product p ON p.id=i.product_id
+            WHERE k.del_flag='0' AND i.del_flag='0'
+        <if test="salesmanId != null">AND EXISTS (SELECT 1 FROM biz_sales_order so2 WHERE so2.id=k.sales_id AND so2.salesman_id=#{salesmanId})</if>
+        <if test="beginTime != null and beginTime != ''">AND k.create_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND k.create_time &lt;= CONCAT(#{endTime},' 23:59:59')</if> ORDER BY k.id DESC
+        </when>
+        <when test="type == 'purchase'">
+            SELECT k.stock_in_no AS biz_no, k.in_time AS biz_time, s.name AS party, p.name AS product_name,
+                   i.in_qty AS qty, i.unit_cost AS unit_cost, i.amount AS amount
+            FROM biz_stock_in_item i JOIN biz_stock_in k ON k.id=i.stock_in_id
+            LEFT JOIN biz_supplier s ON s.id=k.supplier_id LEFT JOIN biz_product p ON p.id=i.product_id
+            WHERE k.del_flag='0' AND i.del_flag='0'
+        <if test="beginTime != null and beginTime != ''">AND k.create_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND k.create_time &lt;= CONCAT(#{endTime},' 23:59:59')</if> ORDER BY k.id DESC
+        </when>
+        <when test="type == 'loss'">
+            SELECT l.loss_no AS biz_no, l.create_time AS biz_time, p.name AS product_name, l.loss_qty AS qty,
+                   l.loss_reason AS remark, l.loss_stage AS biz_type
+            FROM biz_stock_loss l LEFT JOIN biz_product p ON p.id=l.product_id
+            WHERE l.del_flag='0'
+        <if test="beginTime != null and beginTime != ''">AND l.create_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND l.create_time &lt;= CONCAT(#{endTime},' 23:59:59')</if> ORDER BY l.id DESC
+        </when>
+        <when test="type == 'payment'">
+            SELECT p.payment_no AS biz_no, p.pay_time AS biz_time, c.name AS party, p.amount AS amount,
+                   p.pay_method AS biz_type, o.order_no AS remark
+            FROM biz_payment_record p LEFT JOIN biz_customer c ON c.id=p.customer_id
+            LEFT JOIN biz_sales_order o ON o.id=p.sales_id
+            WHERE p.del_flag='0'
+        <if test="salesmanId != null">AND EXISTS (SELECT 1 FROM biz_customer c2 WHERE c2.id=p.customer_id AND c2.salesman_id=#{salesmanId})</if>
+        <if test="beginTime != null and beginTime != ''">AND p.pay_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND p.pay_time &lt;= CONCAT(#{endTime},' 23:59:59')</if> ORDER BY p.id DESC
+        </when>
+        <when test="type == 'flow'">
+            SELECT f.biz_no AS biz_no, f.create_time AS biz_time, f.biz_type AS biz_type,
+                   p.name AS product_name, f.change_qty AS qty, f.unit_cost AS unit_cost, f.amount AS amount
+            FROM biz_inventory_flow f LEFT JOIN biz_product p ON p.id=f.product_id
+            WHERE 1=1
+        <if test="beginTime != null and beginTime != ''">AND f.create_time &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND f.create_time &lt;= CONCAT(#{endTime},' 23:59:59')</if> ORDER BY f.id DESC
+        </when>
+        <otherwise>
+            SELECT o.order_no AS biz_no, o.order_date AS biz_time, c.name AS party,
+                   o.receivable_amount AS amount, o.status AS biz_type
+            FROM biz_sales_order o LEFT JOIN biz_customer c ON c.id=o.customer_id
+            WHERE o.del_flag='0'
+        <if test="salesmanId != null">AND o.salesman_id=#{salesmanId}</if>
+        <if test="beginTime != null and beginTime != ''">AND o.order_date &gt;= CONCAT(#{beginTime},' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND o.order_date &lt;= CONCAT(#{endTime},' 23:59:59')</if> ORDER BY o.id DESC
+        </otherwise>
+        </choose>
+    </select>
+</mapper>

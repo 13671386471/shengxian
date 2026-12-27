@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizPaymentRecordMapper">
+    <sql id="cols">
+        p.id, p.payment_no, p.request_no, p.customer_id, p.sales_id, p.amount, p.pay_method,
+        p.pay_time, p.operator_id, p.create_by, p.create_time, p.update_by, p.update_time,
+        p.remark, p.del_flag
+    </sql>
+    <!-- 收款记录不可改删，刻意不提供 update / delete -->
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizPaymentRecord">
+        SELECT <include refid="cols"/>, c.name AS customer_name, o.order_no AS order_no
+        FROM biz_payment_record p
+        LEFT JOIN biz_customer c ON c.id = p.customer_id
+        LEFT JOIN biz_sales_order o ON o.id = p.sales_id
+        WHERE p.id = #{id} AND p.del_flag = '0'
+    </select>
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizPaymentRecord"
+            resultType="com.ruoyi.biz.domain.entity.BizPaymentRecord">
+        SELECT <include refid="cols"/>, c.name AS customer_name, o.order_no AS order_no
+        FROM biz_payment_record p
+        LEFT JOIN biz_customer c ON c.id = p.customer_id
+        LEFT JOIN biz_sales_order o ON o.id = p.sales_id
+        <where>
+        p.del_flag = '0'
+        <if test="paymentNo != null and paymentNo != ''">AND p.payment_no LIKE CONCAT('%', #{paymentNo}, '%')</if>
+        <if test="customerId != null">AND p.customer_id = #{customerId}</if>
+        <if test="salesId != null">AND p.sales_id = #{salesId}</if>
+        <if test="payMethod != null and payMethod != ''">AND p.pay_method = #{payMethod}</if>
+        <if test="params.beginTime != null and params.beginTime != ''">AND p.pay_time &gt;= CONCAT(#{params.beginTime}, ' 00:00:00')</if>
+        <if test="params.endTime != null and params.endTime != ''">AND p.pay_time &lt;= CONCAT(#{params.endTime}, ' 23:59:59')</if>
+        </where>
+        ORDER BY p.id DESC
+    </select>
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizPaymentRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_payment_record
+        (payment_no, request_no, customer_id, sales_id, amount, pay_method, pay_time, operator_id,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{paymentNo}, #{requestNo}, #{customerId}, #{salesId}, #{amount}, #{payMethod}, #{payTime},
+         #{operatorId}, #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+    <select id="sumBySalesId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount),0) FROM biz_payment_record WHERE sales_id = #{salesId} AND del_flag='0'
+    </select>
+    <select id="sumByCustomer" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount),0) FROM biz_payment_record
+        WHERE customer_id = #{customerId} AND del_flag='0'
+          AND pay_time &gt;= CONCAT(#{beginTime}, ' 00:00:00')
+          AND pay_time &lt;= CONCAT(#{endTime}, ' 23:59:59')
+    </select>
+</mapper>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizIdempotentMapper">
+    <resultMap id="BizIdempotentResult" type="com.ruoyi.biz.domain.entity.BizIdempotent">
+        <id property="id" column="id"/>
+        <result property="requestNo" column="request_no"/>
+        <result property="bizType" column="biz_type"/>
+        <result property="bizNo" column="biz_no"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizIdempotent">
+        INSERT INTO biz_idempotent (request_no, biz_type, biz_no, create_time)
+        VALUES (#{requestNo}, #{bizType}, #{bizNo}, #{createTime})
+    </insert>
+
+    <select id="selectByRequestNo" resultMap="BizIdempotentResult">
+        SELECT id, request_no, biz_type, biz_no, create_time
+        FROM biz_idempotent WHERE request_no = #{requestNo} LIMIT 1
+    </select>
+
+    <delete id="deleteByRequestNo">
+        DELETE FROM biz_idempotent WHERE request_no = #{requestNo}
+    </delete>
+    <update id="updateBizNo">
+        UPDATE biz_idempotent SET biz_no = #{bizNo} WHERE request_no = #{requestNo}
+    </update>
+</mapper>

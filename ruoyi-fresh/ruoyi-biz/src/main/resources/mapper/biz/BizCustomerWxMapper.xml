@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizCustomerWxMapper">
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizCustomerWx">
+        SELECT id, openid, unionid, customer_id, phone, bind_code, bind_status, bind_time, create_by, create_time, update_by, update_time, remark
+        FROM biz_customer_wx WHERE id = #{id}
+    </select>
+
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizCustomerWx"
+            resultType="com.ruoyi.biz.domain.entity.BizCustomerWx">
+        SELECT id, openid, unionid, customer_id, phone, bind_code, bind_status, bind_time, create_by, create_time, update_by, update_time, remark
+        FROM biz_customer_wx
+        <where>
+        del_flag = '0'
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizCustomerWx"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_customer_wx
+        (id, openid, unionid, customer_id, phone, bind_code, bind_status, bind_time, create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{id}, #{openid}, #{unionid}, #{customerId}, #{phone}, #{bindCode}, #{bindStatus}, #{bindTime}, #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+
+    <update id="update" parameterType="com.ruoyi.biz.domain.entity.BizCustomerWx">
+        UPDATE biz_customer_wx
+        SET openid = #{openid},
+        unionid = #{unionid},
+        customer_id = #{customerId},
+        phone = #{phone},
+        bind_code = #{bindCode},
+        bind_status = #{bindStatus},
+        bind_time = #{bindTime},
+        update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM biz_customer_wx WHERE id = #{id}
+    </delete>
+
+    <select id="selectByOpenid" resultType="com.ruoyi.biz.domain.entity.BizCustomerWx">
+        SELECT id, openid, unionid, customer_id, phone, bind_code, bind_status, bind_time,
+               create_by, create_time, update_by, update_time, remark
+        FROM biz_customer_wx WHERE openid = #{openid} AND del_flag = '0' LIMIT 1
+    </select>
+    <select id="selectBoundByOpenid" resultType="com.ruoyi.biz.domain.entity.BizCustomerWx">
+        SELECT id, openid, unionid, customer_id, phone, bind_code, bind_status, bind_time,
+               create_by, create_time, update_by, update_time, remark
+        FROM biz_customer_wx WHERE openid = #{openid} AND bind_status = '1' AND del_flag = '0' LIMIT 1
+    </select>
+    <update id="updateBindInfo" parameterType="com.ruoyi.biz.domain.entity.BizCustomerWx">
+        UPDATE biz_customer_wx
+        SET customer_id = #{customerId}, phone = #{phone}, bind_code = #{bindCode},
+            bind_status = #{bindStatus}, bind_time = #{bindTime},
+            update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>

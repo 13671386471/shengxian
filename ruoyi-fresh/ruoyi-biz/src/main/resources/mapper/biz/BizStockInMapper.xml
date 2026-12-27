@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizStockInMapper">
+    <sql id="cols">
+        k.id, k.stock_in_no, k.arrival_id, k.purchase_id, k.supplier_id, k.in_time, k.operator_id,
+        k.create_by, k.create_time, k.update_by, k.update_time, k.remark, k.del_flag
+    </sql>
+
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizStockIn">
+        SELECT <include refid="cols"/>, s.name AS supplier_name, o.order_no AS purchase_no
+        FROM biz_stock_in k
+        LEFT JOIN biz_supplier s ON s.id = k.supplier_id
+        LEFT JOIN biz_purchase_order o ON o.id = k.purchase_id
+        WHERE k.id = #{id} AND k.del_flag = '0'
+    </select>
+
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizStockIn"
+            resultType="com.ruoyi.biz.domain.entity.BizStockIn">
+        SELECT <include refid="cols"/>, s.name AS supplier_name, o.order_no AS purchase_no
+        FROM biz_stock_in k
+        LEFT JOIN biz_supplier s ON s.id = k.supplier_id
+        LEFT JOIN biz_purchase_order o ON o.id = k.purchase_id
+        <where>
+        k.del_flag = '0'
+        <if test="stockInNo != null and stockInNo != ''">AND k.stock_in_no LIKE CONCAT('%', #{stockInNo}, '%')</if>
+        <if test="purchaseId != null">AND k.purchase_id = #{purchaseId}</if>
+        <if test="supplierId != null">AND k.supplier_id = #{supplierId}</if>
+        <if test="params.beginTime != null and params.beginTime != ''">AND k.in_time &gt;= CONCAT(#{params.beginTime}, ' 00:00:00')</if>
+        <if test="params.endTime != null and params.endTime != ''">AND k.in_time &lt;= CONCAT(#{params.endTime}, ' 23:59:59')</if>
+        </where>
+        ORDER BY k.id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizStockIn"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_stock_in
+        (stock_in_no, arrival_id, purchase_id, supplier_id, in_time, operator_id,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{stockInNo}, #{arrivalId}, #{purchaseId}, #{supplierId}, #{inTime}, #{operatorId},
+         #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+</mapper>

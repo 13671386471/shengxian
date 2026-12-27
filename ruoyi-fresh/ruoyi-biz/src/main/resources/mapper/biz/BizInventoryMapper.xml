@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizInventoryMapper">
+    <resultMap id="BizInventoryResult" type="com.ruoyi.biz.domain.entity.BizInventory">
+        <id property="id" column="id"/>
+        <result property="productId" column="product_id"/>
+        <result property="areaId" column="area_id"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="qty" column="qty"/>
+        <result property="lockQty" column="lock_qty"/>
+        <result property="avgCost" column="avg_cost"/>
+        <result property="version" column="version"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="remark" column="remark"/>
+        <result property="delFlag" column="del_flag"/>
+    </resultMap>
+
+    <select id="selectForUpdate" resultMap="BizInventoryResult">
+        SELECT id, product_id, area_id, batch_no, qty, lock_qty, avg_cost, version,
+               create_by, create_time, update_by, update_time, remark, del_flag
+        FROM biz_inventory
+        WHERE product_id = #{productId}
+          AND area_id = #{areaId}
+          AND batch_no = #{batchNo}
+          AND del_flag = '0'
+        FOR UPDATE
+    </select>
+
+    <update id="updateQtyAndLock">
+        UPDATE biz_inventory
+        SET qty = #{qty}, lock_qty = #{lockQty}, avg_cost = #{avgCost},
+            version = version + 1, update_time = NOW()
+        WHERE id = #{id} AND version = #{version}
+    </update>
+
+    <insert id="insertInitialRow">
+        INSERT INTO biz_inventory (product_id, area_id, batch_no, qty, lock_qty, avg_cost, version, create_by, create_time, del_flag)
+        VALUES (#{productId}, #{areaId}, #{batchNo}, 0.000, 0.000, 0.0000, 0, 'system', NOW(), '0')
+    </insert>
+
+    <select id="selectById" resultMap="BizInventoryResult">
+        SELECT id, product_id, area_id, batch_no, qty, lock_qty, avg_cost, version,
+               create_by, create_time, update_by, update_time, remark, del_flag
+        FROM biz_inventory WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizInventory">
+        INSERT INTO biz_inventory
+        (product_id, area_id, batch_no, qty, lock_qty, avg_cost, version, create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{productId}, #{areaId}, #{batchNo}, #{qty}, #{lockQty}, #{avgCost}, IFNULL(#{version},0),
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{remark}, IFNULL(#{delFlag},'0'))
+    </insert>
+    <select id="selectByProductArea" resultType="com.ruoyi.biz.domain.entity.BizInventory">
+        SELECT * FROM biz_inventory WHERE del_flag='0' AND product_id = #{productId}
+          AND area_id = #{areaId} AND batch_no = #{batchNo}
+    </select>
+    <select id="selectList" resultType="com.ruoyi.biz.domain.entity.BizInventory">
+        SELECT i.*, p.name AS product_name, p.base_unit, p.min_stock, p.category, w.name AS area_name,
+               (i.qty - i.lock_qty) AS available_qty,
+               (SELECT COALESCE(SUM(pi.order_base_qty - pi.arrived_base_qty),0)
+                  FROM biz_purchase_item pi JOIN biz_purchase_order po ON po.id = pi.purchase_id
+                  WHERE pi.product_id = i.product_id AND pi.del_flag='0'
+                    AND po.del_flag='0' AND po.status IN ('WAIT_ARRIVAL','PARTIAL_ARRIVAL')) AS transit_qty
+        FROM biz_inventory i
+        LEFT JOIN biz_product p ON p.id = i.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = i.area_id
+        WHERE i.del_flag = '0'
+        <if test="productId != null">AND i.product_id = #{productId}</if>
+        <if test="areaId != null">AND i.area_id = #{areaId}</if>
+        ORDER BY i.product_id, i.area_id
+    </select>
+</mapper>

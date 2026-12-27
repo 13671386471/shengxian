@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizSortTaskMapper">
+    <sql id="cols">
+        t.id, t.task_no, t.sort_date, t.sort_user_id, t.delivery_user_id, t.status, t.sort_time,
+        t.create_by, t.create_time, t.update_by, t.update_time, t.remark, t.del_flag
+    </sql>
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizSortTask">
+        SELECT <include refid="cols"/>,
+               (SELECT COUNT(*) FROM biz_sort_task_item i WHERE i.task_id=t.id AND i.del_flag='0') AS item_count
+        FROM biz_sort_task t WHERE t.id = #{id} AND t.del_flag = '0'
+    </select>
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizSortTask"
+            resultType="com.ruoyi.biz.domain.entity.BizSortTask">
+        SELECT <include refid="cols"/>,
+               (SELECT COUNT(*) FROM biz_sort_task_item i WHERE i.task_id=t.id AND i.del_flag='0') AS item_count,
+               (SELECT COALESCE(SUM(ABS(i.diff_base_qty)),0) FROM biz_sort_task_item i WHERE i.task_id=t.id AND i.del_flag='0') AS total_diff
+        FROM biz_sort_task t
+        <where>
+        t.del_flag = '0'
+        <if test="taskNo != null and taskNo != ''">AND t.task_no LIKE CONCAT('%', #{taskNo}, '%')</if>
+        <if test="sortUserId != null">AND t.sort_user_id = #{sortUserId}</if>
+        <if test="deliveryUserId != null">AND t.delivery_user_id = #{deliveryUserId}</if>
+        <if test="status != null and status != ''">AND t.status = #{status}</if>
+        <if test="params.beginTime != null and params.beginTime != ''">AND t.sort_date &gt;= #{params.beginTime}</if>
+        <if test="params.endTime != null and params.endTime != ''">AND t.sort_date &lt;= #{params.endTime}</if>
+        </where>
+        ORDER BY t.id DESC
+    </select>
+    <select id="selectByUser" resultType="com.ruoyi.biz.domain.entity.BizSortTask">
+        SELECT <include refid="cols"/>,
+               (SELECT COUNT(*) FROM biz_sort_task_item i WHERE i.task_id=t.id AND i.del_flag='0') AS item_count
+        FROM biz_sort_task t
+        WHERE t.del_flag='0' AND t.status IN ('CREATED','SORTING')
+          AND (t.sort_user_id = #{sortUserId} OR t.sort_user_id IS NULL)
+        ORDER BY t.sort_date ASC, t.id ASC
+    </select>
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizSortTask"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_sort_task
+        (task_no, sort_date, sort_user_id, delivery_user_id, status, sort_time,
+         create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{taskNo}, #{sortDate}, #{sortUserId}, #{deliveryUserId}, #{status}, #{sortTime},
+         #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+    <update id="update" parameterType="com.ruoyi.biz.domain.entity.BizSortTask">
+        UPDATE biz_sort_task SET sort_user_id = #{sortUserId}, delivery_user_id = #{deliveryUserId},
+            remark = #{remark}, update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+    <update id="updateStatus" parameterType="com.ruoyi.biz.domain.entity.BizSortTask">
+        UPDATE biz_sort_task SET status = #{status}, sort_time = #{sortTime},
+            update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+</mapper>

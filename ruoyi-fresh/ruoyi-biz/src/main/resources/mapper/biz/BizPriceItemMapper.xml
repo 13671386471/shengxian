@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizPriceItemMapper">
+    <select id="selectById" resultType="com.ruoyi.biz.domain.entity.BizPriceItem">
+        SELECT id, plan_id, product_id, sale_price, create_by, create_time, update_by, update_time, remark
+        FROM biz_price_item WHERE id = #{id}
+    </select>
+
+    <select id="selectList" parameterType="com.ruoyi.biz.domain.entity.BizPriceItem"
+            resultType="com.ruoyi.biz.domain.entity.BizPriceItem">
+        SELECT id, plan_id, product_id, sale_price, create_by, create_time, update_by, update_time, remark
+        FROM biz_price_item
+        <where>
+        del_flag = '0'
+        <if test="planId != null">AND plan_id = #{planId}</if>
+        <if test="productId != null">AND product_id = #{productId}</if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizPriceItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_price_item
+        (id, plan_id, product_id, sale_price, create_by, create_time, update_by, update_time, remark, del_flag)
+        VALUES
+        (#{id}, #{planId}, #{productId}, #{salePrice}, #{createBy}, NOW(), #{updateBy}, NOW(), #{remark}, '0')
+    </insert>
+
+    <update id="update" parameterType="com.ruoyi.biz.domain.entity.BizPriceItem">
+        UPDATE biz_price_item
+        SET plan_id = #{planId},
+        product_id = #{productId},
+        sale_price = #{salePrice},
+        update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM biz_price_item WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByPlanId">
+        DELETE FROM biz_price_item WHERE plan_id = #{planId}
+    </delete>
+    <insert id="insertBatch">
+        INSERT INTO biz_price_item
+        (plan_id, product_id, sale_price, create_by, create_time, remark, del_flag)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+        (#{item.planId}, #{item.productId}, #{item.salePrice}, #{item.createBy}, NOW(), #{item.remark}, '0')
+        </foreach>
+    </insert>
+    <select id="matchPrice" resultType="java.util.HashMap">
+        SELECT pi.sale_price, pp.target_type
+        FROM biz_price_item pi
+        JOIN biz_price_plan pp ON pi.plan_id = pp.id
+        WHERE pi.product_id = #{productId}
+          AND pi.del_flag = '0' AND pp.del_flag = '0'
+          AND pp.status = '0'
+          AND pp.effective_time &lt;= NOW()
+          AND (pp.expire_time IS NULL OR pp.expire_time >= NOW())
+          AND (
+                (pp.target_type = 'CUSTOMER' AND pp.target_id = #{customerId})
+             OR (pp.target_type = 'LEVEL' AND pp.target_id =
+                    (SELECT level FROM biz_customer WHERE id = #{customerId} AND del_flag='0'))
+             OR (pp.target_type = 'DEFAULT')
+              )
+        ORDER BY CASE pp.target_type WHEN 'CUSTOMER' THEN 1 WHEN 'LEVEL' THEN 2 ELSE 3 END,
+                 pp.effective_time DESC
+        LIMIT 1
+    </select>
+</mapper>

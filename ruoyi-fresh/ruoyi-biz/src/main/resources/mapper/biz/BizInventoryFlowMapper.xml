@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.biz.mapper.BizInventoryFlowMapper">
+    <insert id="insert" parameterType="com.ruoyi.biz.domain.entity.BizInventoryFlow">
+        INSERT INTO biz_inventory_flow
+        (biz_type, biz_no, product_id, area_id, batch_no, before_qty, change_qty, after_qty,
+         lock_change, unit_cost, amount, operator_id, create_time)
+        VALUES
+        (#{bizType}, #{bizNo}, #{productId}, #{areaId}, #{batchNo}, #{beforeQty}, #{changeQty}, #{afterQty},
+         #{lockChange}, #{unitCost}, #{amount}, #{operatorId}, #{createTime})
+    </insert>
+    <select id="selectList" resultType="com.ruoyi.biz.domain.entity.BizInventoryFlow">
+        SELECT f.*, p.name AS product_name, p.base_unit, w.name AS area_name
+        FROM biz_inventory_flow f
+        LEFT JOIN biz_product p ON p.id = f.product_id
+        LEFT JOIN biz_warehouse_area w ON w.id = f.area_id
+        <where>
+        <if test="bizNo != null and bizNo != ''">AND f.biz_no LIKE CONCAT('%', #{bizNo}, '%')</if>
+        <if test="productId != null">AND f.product_id = #{productId}</if>
+        <if test="areaId != null">AND f.area_id = #{areaId}</if>
+        <if test="bizType != null and bizType != ''">AND f.biz_type = #{bizType}</if>
+        <if test="beginTime != null and beginTime != ''">AND f.create_time &gt;= CONCAT(#{beginTime}, ' 00:00:00')</if>
+        <if test="endTime != null and endTime != ''">AND f.create_time &lt;= CONCAT(#{endTime}, ' 23:59:59')</if>
+        </where>
+        ORDER BY f.id DESC
+    </select>
+</mapper>
