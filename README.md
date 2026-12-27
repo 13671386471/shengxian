@@ -10,6 +10,7 @@
 | `ruoyi-ui3/` | PC 前端（RuoYi-Vue3 + Vite），业务页面 `src/views/biz/`，接口 `src/api/biz/` |
 | `ruoyi-mini/` | uni-app 小程序，`src/pages/{customer,staff}/`，接口 `src/api/` |
 | `docs/` | 部署手册、操作手册、接口文档说明、测试用例与验收记录、移交清单、运维确认 |
+| `docs/demo/` | 产品功能演示视频（10:34，57 帧全页面讲解）、可交互浏览页、讲解词与复现脚本 |
 | `dev-env.sh` | 本机 dev 环境一键脚本 |
 
 ## 快速开始
@@ -21,7 +22,7 @@ zsh dev-env.sh backend
 zsh dev-env.sh check
 ```
 
-详见 `docs/部署手册.md`。接口文档：`http://localhost:8080/swagger-ui/index.html`。
+详见 `docs/部署手册.md`。产品功能演示见 `docs/demo/产品功能演示.mp4`（或打开 `docs/demo/产品功能演示.html` 逐页浏览）。接口文档：`http://localhost:8080/swagger-ui/index.html`。
 
 ## 技术红线
 
