@@ -82,7 +82,14 @@ public class MiniTokenFilter extends OncePerRequestFilter
                 // 反向隔离：员工/其它 token 不得进入客户接口（否则 BizCustomerContext 为空会查到全量客户数据）
                 if (uri.startsWith("/api/mini/customer/"))
                 {
-                    reject(response, HttpServletResponse.SC_FORBIDDEN, "客户接口仅允许客户身份访问", BizErrorCode.ACCESS_DENIED);
+                    if (StringUtils.isEmpty(token))
+                    {
+                        reject(response, HttpServletResponse.SC_UNAUTHORIZED, "请先登录", BizErrorCode.ACCESS_DENIED);
+                    }
+                    else
+                    {
+                        reject(response, HttpServletResponse.SC_FORBIDDEN, "客户接口仅允许客户身份访问", BizErrorCode.ACCESS_DENIED);
+                    }
                     return;
                 }
                 LoginUser loginUser = tokenService.getLoginUser(request);
