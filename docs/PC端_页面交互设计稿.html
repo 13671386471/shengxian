@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食材配送进销存系统 · PC端页面交互设计稿</title>
+<style>
+:root{
+  --primary:#409eff; --primary-dark:#337ecc; --side:#304156; --side-hover:#263445;
+  --bg:#f5f7fa; --card:#fff; --border:#e4e7ed; --text:#303133; --sub:#606266; --muted:#909399;
+  --success:#67c23a; --warning:#e6a23c; --danger:#f56c6c; --info:#909399;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+.app{display:flex;height:100vh;overflow:hidden}
+/* Sidebar */
+.side{width:216px;background:var(--side);color:#bfcbd9;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.logo{height:56px;display:flex;align-items:center;gap:10px;padding:0 18px;color:#fff;font-size:15px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo .mark{width:26px;height:26px;border-radius:6px;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:14px}
+.nav-group{padding:10px 0 2px}
+.nav-group-title{padding:6px 18px;font-size:11px;color:#8898aa;letter-spacing:.5px}
+.nav-item{padding:9px 18px 9px 30px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:.15s;font-size:13px}
+.nav-item:hover{background:var(--side-hover);color:#fff}
+.nav-item.active{background:var(--primary);color:#fff}
+.nav-item .dot{width:6px;height:6px;border-radius:50%;background:var(--danger);margin-left:6px}
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.header{height:56px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0}
+.crumb{color:var(--muted);font-size:12px;flex:1}
+.crumb b{color:var(--text);font-weight:600}
+.role-box{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+.role-box select{padding:5px 8px;border:1px solid var(--border);border-radius:4px;background:#fff;color:var(--text);font-size:12px;outline:none}
+.btn{padding:6px 13px;border:1px solid var(--border);background:#fff;border-radius:4px;cursor:pointer;font-size:12px;color:var(--text);display:inline-flex;align-items:center;gap:5px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary-dark)}
+.btn.danger{color:var(--danger);border-color:#fbc4c4}
+.btn.sm{padding:3px 8px;font-size:11px}
+.btn.text{border:none;background:transparent;color:var(--primary);padding:2px 6px}
+.btn.text:hover{background:#ecf5ff}
+.content{flex:1;overflow-y:auto;padding:18px 20px 40px}
+.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.page-title{font-size:18px;font-weight:600}
+.page-actions{display:flex;gap:8px;flex-wrap:wrap}
+/* Cards & grids */
+.card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:16px;margin-bottom:14px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.card-title small{font-weight:400;color:var(--muted);font-size:12px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+.stat{background:#fff;border:1px solid var(--border);border-radius:6px;padding:14px 16px}
+.stat .label{color:var(--sub);font-size:12px}
+.stat .val{font-size:22px;font-weight:600;margin-top:5px}
+.stat .tip{font-size:11px;color:var(--muted);margin-top:3px}
+.stat.blue .val{color:var(--primary)} .stat.green .val{color:var(--success)} .stat.orange .val{color:var(--warning)} .stat.red .val{color:var(--danger)}
+/* Filter bar */
+.filter{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+.field input,.field select,.form input,.form select,.form textarea{border:1px solid #dcdfe6;border-radius:4px;padding:6px 9px;font-size:12px;outline:none;color:var(--text);background:#fff;font-family:inherit}
+.field input:focus,.field select:focus,.form input:focus,.form select:focus{border-color:var(--primary)}
+.field input{width:150px}
+/* Table */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:12px;background:#fff}
+th{background:#f5f7fa;color:#606266;font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #ebeef5;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f5faff}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 7px;border-radius:3px;font-size:11px;line-height:1.5}
+.tag.blue{background:#ecf5ff;color:#409eff;border:1px solid #d9ecff}
+.tag.green{background:#f0f9eb;color:#67c23a;border:1px solid #e1f3d8}
+.tag.orange{background:#fdf6ec;color:#e6a23c;border:1px solid #faecd8}
+.tag.red{background:#fef0f0;color:#f56c6c;border:1px solid #fde2e2}
+.tag.gray{background:#f4f4f5;color:#909399;border:1px solid #e9e9eb}
+.link{color:var(--primary);cursor:pointer;text-decoration:none}
+.link:hover{text-decoration:underline}
+/* Form */
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.form-item{display:flex;flex-direction:column;gap:5px}
+.form-item.full{grid-column:1/-1}
+.form-item label{font-size:12px;color:var(--sub)}
+.form-item label .req{color:var(--danger)}
+.form input,.form select,.form textarea{width:100%}
+.form textarea{min-height:60px;resize:vertical}
+.form-tip{font-size:11px;color:var(--muted)}
+/* Tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.tab{padding:8px 16px;cursor:pointer;color:var(--sub);border-bottom:2px solid transparent;font-size:13px}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+/* Notice */
+.note{background:#ecf5ff;border:1px solid #d9ecff;color:#409eff;padding:9px 12px;border-radius:4px;font-size:12px;margin-bottom:12px}
+.note.warn{background:#fdf6ec;border-color:#faecd8;color:#e6a23c}
+.note.ok{background:#f0f9eb;border-color:#e1f3d8;color:#67c23a}
+/* Modal */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:100}
+.mask.show{display:flex}
+.modal{background:#fff;border-radius:6px;width:560px;max-width:92vw;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.modal-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600}
+.modal-body{padding:18px;overflow-y:auto}
+.modal-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+/* Drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:360px;background:#fff;box-shadow:-4px 0 20px rgba(0,0,0,.1);z-index:90;transform:translateX(100%);transition:.2s;display:flex;flex-direction:column}
+.drawer.show{transform:translateX(0)}
+.drawer-head{padding:16px;border-bottom:1px solid var(--border);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.drawer-body{padding:16px;overflow-y:auto;flex:1}
+.dl{font-size:12px;margin-bottom:14px}
+.dl dt{color:var(--muted);margin-bottom:4px;font-weight:600}
+.dl dd{color:var(--text);padding-left:8px;border-left:2px solid #d9ecff;margin-bottom:6px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f5f7fa;padding:2px 5px;border-radius:3px;font-size:11px;color:#c45600}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;margin-top:6px}
+.flow span{background:#f5f7fa;border:1px solid var(--border);padding:3px 7px;border-radius:3px}
+.flow i{color:var(--muted);font-style:normal}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <header class="header">
+      <div class="crumb" id="crumb"></div>
+      <div class="role-box">
+        <span>预览角色</span>
+        <select id="roleSelect" onchange="setRole(this.value)">
+          <option value="admin">管理员（全权限）</option>
+          <option value="buyer">采购员</option>
+          <option value="sorter">分拣员</option>
+          <option value="driver">配送员</option>
+          <option value="salesman">业务员</option>
+          <option value="finance">财务/老板</option>
+        </select>
+      </div>
+      <button class="btn" onclick="toggleDrawer()">📋 交互说明</button>
+      <span style="font-size:12px;color:var(--sub)">演示账号：admin</span>
+    </header>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="drawer-head"><span id="drawerTitle">页面交互说明</span><button class="btn sm" onclick="toggleDrawer()">关闭</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+<div class="mask" id="mask" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head"><span id="modalTitle"></span><button class="btn sm" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script>
+/* ============ 页面元信息（业务规则 / 接口 / 验收用例） ============ */
+const GROUPS = [
+  {name:'工作台', items:[
+    {id:'home', title:'工作台首页', roles:['admin','buyer','sorter','driver','salesman','finance'],
+     desc:'按角色展示待办卡片：账期到期提醒、库存预警、待到货/待分拣/待发货数量，点击卡片直达对应列表。',
+     rules:['账期到期提醒由 BizCreditRemindJob 每日 08:00 扫描，到期前 3 天，同日只提醒一次','库存预警由 BizStockWarnJob 扫描 可用量=qty-lock_qty < min_stock','待办采用 Redis Hash 按日期存储，不新增表'],
+     api:'GET /api/pc/home/todo', cases:'F-20、F-15'}
+  ]},
+  {name:'基础资料', items:[
+    {id:'supplier', title:'供应商管理', roles:['admin','buyer'],
+     desc:'供应商增删改查；停用后不可被新采购单引用，历史单据不受影响。',
+     rules:['status=1 停用时校验是否存在未完成的采购单','条码/名称支持模糊检索'],
+     api:'GET/POST/PUT/DELETE /api/pc/supplier', cases:'F-01'},
+    {id:'customer', title:'客户档案', roles:['admin','salesman','finance'],
+     desc:'维护客户等级、账期天数、账期起算基准、指定报价方案、业务员；可生成小程序绑定码。',
+     rules:['业务员数据隔离：仅显示 salesman_id = 当前用户的客户','绑定码 30 分钟有效，一个 openid 只能绑定一个客户','账期默认自发货确认日起算 credit_days 天'],
+     api:'GET/POST/PUT/DELETE /api/pc/customer；GET /api/pc/customer/bindCode/{id}', cases:'F-01、P-02'},
+    {id:'product', title:'商品档案', roles:['admin','buyer','sorter'],
+     desc:'维护分类、规格、基本/辅助单位与固定换算率、条码、拼音码、温层、最低库存阈值；支持批量生成条码标签数据。',
+     rules:['库存按基本单位记账；convert_rate 为固定值，保存后历史单据不受影响','条码唯一；无条码商品靠拼音码/名称检索兜底','min_stock 用于库存预警'],
+     api:'GET/POST/PUT/DELETE /api/pc/product；POST /api/pc/product/barcode/batch', cases:'F-01、F-02、F-17'},
+    {id:'pricePlan', title:'报价方案', roles:['admin','salesman','finance'],
+     desc:'按客户专属 / 客户等级 / 默认三级维护商品销售单价与生效区间；开单时自动带出。',
+     rules:['优先级：CUSTOMER > LEVEL > DEFAULT，同级取生效时间最近','不支持阶梯价与起订量','改价不影响历史订单单价快照'],
+     api:'GET/POST/PUT/DELETE /api/pc/pricePlan；GET /api/pc/price/match', cases:'F-02、F-03、F-09'},
+    {id:'area', title:'库区管理', roles:['admin','buyer','sorter'],
+     desc:'维护常温/冷藏/冷冻库区编码与名称；库存、到货入库、预占、盘点均以库区为维度。',
+     rules:['库区编码唯一；已有库存的库区不允许停用'],
+     api:'GET/POST/PUT/DELETE /api/pc/area', cases:'F-01'}
+  ]},
+  {name:'采购管理', items:[
+    {id:'purchase', title:'采购单管理', roles:['admin','buyer'],
+     desc:'采购单列表与新建；支持分批到货进度查看、未到齐人工关闭（必填原因）、取消。',
+     rules:['状态：WAIT_ARRIVAL→PARTIAL_ARRIVAL→COMPLETED / PARTIAL_CLOSED / REJECT_CLOSED / CANCELLED','不允许累计到货超采购量，无超收容差','仅待到货/部分到货状态可修改'],
+     api:'GET/POST/PUT/DELETE /api/pc/purchase；POST /api/pc/purchase/{id}/close', cases:'F-04、F-07、D-01'},
+    {id:'arrival', title:'到货登记', roles:['admin','buyer'],
+     desc:'按采购明细分批登记到货数量、损耗、拒收、质检结果与入库库区；提交即自动生成入库单并回写库存。',
+     rules:['实际入库 = 到货 − 损耗 − 拒收；可结算数量 = 实际入库','让步接收视同合格入库、不折价；拒收时入库=0','提交后不可直接修改/删除，纠错走报损单','接口幂等 ARRIVAL'],
+     api:'POST /api/pc/arrival；GET /api/pc/purchase/{id}/arrivals', cases:'F-05、F-06、D-01'},
+    {id:'stockIn', title:'入库单详情', roles:['admin','buyer','finance'],
+     desc:'查看由到货登记自动生成的入库单，含商品、库区、入库数量、单位成本、金额；支持打印与导出。',
+     rules:['入库单不可手工创建、不可编辑；由 DH 到货单一对一生成','入库会按移动加权平均重算 avg_cost 并写库存流水'],
+     api:'GET /api/pc/stockIn/{id}', cases:'F-21、D-02'}
+  ]},
+  {name:'销售与配送', items:[
+    {id:'salesOrder', title:'销售订单管理', roles:['admin','salesman','sorter','driver','finance'],
+     desc:'后台手工开单与小程序订单统一列表；下单按报价带出单价可人工改；待发货前可取消并释放预占。',
+     rules:['订单只存应收金额，实收/欠款由收款记录派生','单价、换算率、单位在下单时固化快照','可选开启审核（参数 biz.order.needAudit，默认关）','业务员仅可见本人客户订单'],
+     api:'GET/POST/PUT /api/pc/salesOrder；POST /api/pc/salesOrder/{id}/cancel', cases:'F-08、F-09、F-10、P-02'},
+    {id:'sortTask', title:'分拣任务', roles:['admin','sorter'],
+     desc:'按「订单 + 配送日期 + 配送员」汇总生成分拣单并预占库存；录入实出数量，自动计算称重差异。',
+     rules:['分拣阶段仅 LOCK 预占，不扣实物库存、不改应收','实出数量可人工调整，diff = 实出 − 理论','超过 24h 未发货由 BizLockTimeoutJob 自动释放锁定'],
+     api:'POST /api/pc/sortTask/generate；POST /api/pc/sortTask/{id}/submit', cases:'F-11、F-12、F-13'},
+    {id:'stockOut', title:'发货出库确认', roles:['admin','sorter','driver'],
+     desc:'对待发货订单确认发货：释放锁定、扣减实物库存、按实出数量重算应收并生成销售出库单。',
+     rules:['库存扣减与应收重算均在发货确认事务内完成','应收 = Σ(实出数量 × 订单单价) − 优惠金额','deliver_time 为账期起算与销售报表归属日','接口幂等 DELIVER'],
+     api:'POST /api/pc/stockOut/confirm；GET /api/pc/stockOut/{id}', cases:'F-13、D-02、D-03、P-05'},
+    {id:'payment', title:'收款登记', roles:['admin','finance','salesman'],
+     desc:'按订单登记线下部分收款；自动更新结算状态与未结欠款，收款流水不可删改。',
+     rules:['累计收款不得超过订单应收金额（B3001）','结算状态由收款汇总派生：UNPAID/PARTIAL/PAID','接口幂等 PAYMENT'],
+     api:'POST /api/pc/payment；GET /api/pc/payment', cases:'F-14、D-03、P-05'}
+  ]},
+  {name:'库存管理', items:[
+    {id:'inventory', title:'实时库存', roles:['admin','buyer','sorter','finance'],
+     desc:'按商品×库区展示实物库存、锁定量、可用量与在途量；低于阈值标红预警。',
+     rules:['可用量 = qty − lock_qty（查询时计算，不落库）','在途量 = Σ(采购量 − 累计入库量)，不含已关闭单','盘点 CHECKING 期间冻结相关库区的锁定与出库'],
+     api:'GET /api/pc/inventory', cases:'F-15、D-02'},
+    {id:'flow', title:'库存流水', roles:['admin','finance','buyer'],
+     desc:'只增不改的库存变动台账，含业务类型、单号、变动前/变动量/变动后、锁定变动、成本金额与操作人。',
+     rules:['每笔库存变动同事务写流水，是 D-02 恒等式核对依据','流水表禁止 UPDATE/DELETE'],
+     api:'GET /api/pc/inventory/flow', cases:'D-02'},
+    {id:'loss', title:'报损单', roles:['admin','sorter','buyer'],
+     desc:'登记入库后的商品报损，扣减库存、写流水并计入损耗汇总（STOCK_LOSS 环节）。',
+     rules:['与到货损耗（ARRIVAL_LOSS）分开统计，避免重复','接口幂等 LOSS'],
+     api:'POST /api/pc/stockLoss', cases:'F-16、D-02'},
+    {id:'transfer', title:'内部调拨单', roles:['admin','sorter'],
+     desc:'库区间调拨，同事务完成调出扣减、调入增加与两条流水；一期不做库位级管理。',
+     rules:['按 productId+areaId 升序加行锁，避免死锁','调出量不得超过可用量；接口幂等 TRANSFER'],
+     api:'POST /api/pc/transfer', cases:'F-16、D-02'},
+    {id:'check', title:'盘点单', roles:['admin','sorter'],
+     desc:'PC 创建明盘任务生成账面快照；小程序扫码提交实盘；提交后自动计算盈亏调整库存；支持复盘另建单。',
+     rules:['明盘显示账面库存，允许一次复盘（新建单，不覆盖原单）','提交期间冻结相关库区出入库与锁定','盘盈/盘亏分别写 CHECK_GAIN / CHECK_LOSS 流水','接口幂等 CHECK'],
+     api:'POST /api/pc/stockCheck；GET /api/pc/stockCheck/{id}', cases:'F-17、F-18、D-02'}
+  ]},
+  {name:'报表财务', items:[
+    {id:'rptPurchase', title:'采购汇总', roles:['admin','finance','buyer'],
+     desc:'按日/月/年 × 供应商/品类统计采购到货、损耗、拒收与入库金额；支持 Excel 导出。',
+     rules:['金额按到货入库日期归属','单次导出上限 5 万行'],
+     api:'GET /api/pc/report/purchase；GET /api/pc/export/purchase', cases:'F-19、S-02'},
+    {id:'rptSales', title:'销售汇总', roles:['admin','finance','salesman'],
+     desc:'按日/月/年 × 客户/品类/业务员统计销售数量、实出金额、优惠与应收；支持导出。',
+     rules:['按发货确认日期归属，金额采用实出重算后的应收','业务员仅可见本人客户数据（含导出）'],
+     api:'GET /api/pc/report/sales；GET /api/pc/export/sales', cases:'F-19、P-02、S-02'},
+    {id:'rptLoss', title:'损耗汇总', roles:['admin','finance','buyer'],
+     desc:'按日/月/年 × 损耗原因/品类/供应商统计；以 loss_stage 区分到货损耗与库存报损。',
+     rules:['到货损耗可追溯供应商，库存报损无供应商维度','两环节分开汇总，防止重复计入'],
+     api:'GET /api/pc/report/loss；GET /api/pc/export/loss', cases:'F-19'},
+    {id:'debt', title:'客户欠款台账', roles:['admin','finance','salesman'],
+     desc:'按客户展示期初、本期应收、本期已收、未结欠款与最近账期到期日；逾期标红。',
+     rules:['欠款 = 应收 − Σ收款记录，与对账单、报表三方一致','账期到期日 = 发货确认日 + credit_days','业务员仅可见本人客户'],
+     api:'GET /api/pc/report/debt', cases:'F-20、D-03、P-02'},
+    {id:'statement', title:'对账单', roles:['admin','finance','salesman'],
+     desc:'按客户 + 自然月生成对账单（期初欠款 / 本期发生 / 本期收款 / 期末欠款 + 订单明细），支持打印与导出。',
+     rules:['期初欠款 = 本期开始前未收金额；期末 = 期初 + 发生 − 收款','uk_customer_period 保证重复生成幂等','模板须甲方第 2 周签字锁定'],
+     api:'POST /api/pc/statement/generate；GET /api/pc/statement/{id}', cases:'F-22、D-03、F-21'}
+  ]},
+  {name:'单据打印', items:[
+    {id:'print', title:'单据打印中心', roles:['admin','buyer','sorter','driver','finance','salesman'],
+     desc:'四类单据（采购单、入库单、销售出库单、对账单）浏览器打印预览，@media print 隐藏导航与按钮，A4 纵向。',
+     rules:['一期不做复杂打印模板与电子面单','打印数据源与 Excel 导出保持同一口径'],
+     api:'GET /api/pc/{purchase|stockIn|stockOut|statement}/{id}', cases:'F-21'}
+  ]}
+];
+
+/* ============ 角色菜单权限 ============ */
+const ROLE_MENU = {
+  admin:null,
+  buyer:['home','supplier','product','area','purchase','arrival','stockIn','inventory','flow','loss','rptPurchase','rptLoss','print'],
+  sorter:['home','product','area','salesOrder','sortTask','stockOut','inventory','loss','transfer','check','print'],
+  driver:['home','salesOrder','stockOut','print'],
+  salesman:['home','customer','pricePlan','salesOrder','payment','rptSales','debt','statement','print'],
+  finance:['home','customer','pricePlan','stockIn','salesOrder','payment','inventory','flow','rptPurchase','rptSales','rptLoss','debt','statement','print']
+};
+
+/* ============ 示例数据 ============ */
+const DATA = {
+  suppliers:[['S001','绿源蔬菜基地','王大明','13800138001','蔬菜/叶菜','正常'],['S002','恒丰肉禽贸易','李强','13800138002','肉禽','正常'],['S003','百味干货商行','陈芳','13800138003','干货/调料','正常'],['S004','鲜达水产','赵磊','13800138004','水产','停用']],
+  customers:[['C001','味美小馆','A级','15天','指定方案-味美','张伟','正常'],['C002','锦绣食堂','B级','30天','等级方案-B级','张伟','正常'],['C003','阳光幼儿园','A级','7天','等级方案-A级','刘娜','正常'],['C004','福满楼酒家','C级','0天','默认方案','刘娜','正常']],
+  products:[['P001','上海青','蔬菜','500g/把','斤','筐','20.000','6901234000012','SHQ','常温','0.000','正常'],['P002','五花肉','肉禽','500g/份','斤','件','10.000','6901234000029','WHR','冷藏','0.000','正常'],['P003','干木耳','干货','250g/袋','斤','件','8.000','6901234000036','GME','常温','0.000','正常'],['P004','生抽','调料','1L/瓶','瓶','箱','12.000','6901234000043','SC','常温','0.000','正常']],
+  areas:[['A01','常温库','常温','正常'],['A02','冷藏库','冷藏','正常'],['A03','冷冻库','冷冻','正常']],
+  pricePlans:[['PL01','A级客户方案','客户等级','A级','2026-01-01','长期','启用'],['PL02','味美专属方案','指定客户','味美小馆','2026-06-01','长期','启用'],['PL03','默认方案','默认','-','2026-01-01','长期','启用']],
+  purchases:[['CG202612270001','绿源蔬菜基地','2026-12-27','部分到货','3,680.00','2/3项到齐'],['CG202612260002','恒丰肉禽贸易','2026-12-26','已完成','5,240.00','全部到齐'],['CG202612270003','百味干货商行','2026-12-27','待到货','1,920.00','尚未到货']],
+  arrivals:[['DH202612270001','CG202612270001','上海青','常温库','120.000','2.000','合格','0.000','118.000','3.20'],['DH202612270002','CG202612270001','上海青','常温库','60.000','1.500','拒收','3.000','55.500','3.20'],['DH202612260003','CG202612260002','五花肉','冷藏库','80.000','0.000','合格','0.000','80.000','18.50']],
+  sales:[['XS202612270001','味美小馆','小程序','2026-12-27','待发货','1,286.50','已收 500.00'],['XS202612270002','阳光幼儿园','后台开单','2026-12-27','分拣中','2,140.00','未收'],['XS202612260003','味美小馆','小程序','2026-12-26','配送中','980.00','未收'],['XS202612250004','福满楼酒家','后台开单','2026-12-25','已完成','1,560.00','已结清']],
+  sortTasks:[['FJ202612270001','2026-12-27','分拣员-孙强','配送员-周明','分拣中','3单'],['FJ202612260002','2026-12-26','分拣员-孙强','配送员-周明','已完成','5单']],
+  stockOuts:[['CK202612260001','XS202612260003','味美小馆','2026-12-26 07:20','980.00'],['CK202612250002','XS202612250004','福满楼酒家','2026-12-25 07:05','1,560.00']],
+  payments:[['SK202612270001','XS202612270001','味美小馆','500.00','转账','2026-12-27 09:10'],['SK202612250002','XS202612250004','福满楼酒家','1,560.00','现金','2026-12-25 10:30']],
+  inventory:[['上海青','常温库','620.000','85.000','535.000','12.000','3.2000','正常'],['五花肉','冷藏库','180.000','40.000','140.000','60.000','18.5000','预警'],['干木耳','常温库','95.000','0.000','95.000','0.000','32.0000','正常'],['生抽','常温库','40.000','12.000','28.000','0.000','9.8000','预警']],
+  flows:[['2026-12-27 09:20','STOCK_IN','DH202612270001','上海青','常温库','+118.000','502.000 → 620.000'],['2026-12-27 09:18','LOCK','FJ202612270001','上海青','常温库','锁定 +85.000','620.000'],['2026-12-26 07:20','STOCK_OUT','CK202612260001','五花肉','冷藏库','-23.000','203.000 → 180.000']],
+  losses:[['BS202612260001','上海青','常温库','4.500','分拣损伤','库存报损','孙强'],['BS202612250002','干木耳','常温库','1.200','受潮','库存报损','孙强']],
+  transfers:[['DB202612270001','上海青','常温库 → 冷藏库','30.000','已完成','孙强'],['DB202612260002','干木耳','常温库 → 冷藏库','10.000','已完成','孙强']],
+  checks:[['PD202612270001','明盘','CHECKING','孙强','2026-12-27 08:30','4项'],['PD202612260001','明盘','DONE','孙强','2026-12-26 17:40','6项']],
+  debts:[['味美小馆','1,286.50','786.50','500.00','2027-01-11','正常'],['阳光幼儿园','2,140.00','2,140.00','0.00','2027-01-03','3天内到期'],['福满楼酒家','1,560.00','1,560.00','0.00','2026-12-25','已逾期']]
+};
+
+/* ============ 组件函数 ============ */
+let currentPage='home', currentRole='admin', drawerOpen=false;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const tag=(t)=>{const m={'正常':'green','已完成':'green','已结清':'green','启用':'green','合格':'green','DONE':'green','PAID':'green','通过':'green','部分到货':'blue','部分收款':'blue','分拣中':'blue','配送中':'blue','待发货':'blue','CHECKING':'blue','待到货':'orange','待分拣':'orange','待审核':'orange','未收':'orange','预警':'red','已逾期':'red','拒收':'red','停用':'gray','已取消':'gray','部分到货关闭':'gray'};return `<span class="tag ${m[t]||'gray'}">${esc(t)}</span>`};
+const table=(heads,rows,ops)=>`<div class="tbl-wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}${ops?'<th>操作</th>':''}</tr></thead><tbody>${rows.map((r,i)=>`<tr>${r.map((c,j)=>`<td class="${typeof c==='string'&&/^[\d,.]+$/.test(c)?'num':''}">${tag(c)}</td>`).join('')}${ops?`<td>${ops(r,i)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+const stat=(label,val,tip,cls='')=>`<div class="stat ${cls}"><div class="label">${label}</div><div class="val">${val}</div><div class="tip">${tip}</div></div>`;
+const filter=(items)=>`<div class="filter">${items.map(i=>i.type==='text'?`<div class="field">${i.label}<input placeholder="${i.ph||''}"></div>`:`<div class="field">${i.label}<select>${(i.opts||['全部']).map(o=>`<option>${o}</option>`).join('')}</select></div>`).join('')}<button class="btn primary" onclick="toast('查询条件已应用（原型演示）')">查询</button><button class="btn" onclick="toast('已重置筛选')">重置</button></div>`;
+const phead=(title,actions='')=>`<div class="page-head"><div class="page-title">${title}</div><div class="page-actions">${actions}</div></div>`;
+const note=(t,cls='')=>`<div class="note ${cls}">${t}</div>`;
+
+/* ============ 页面渲染 ============ */
+const PAGES = {
+home:()=>phead('工作台首页',`<button class="btn" onclick="go('print')">单据打印中心</button>`)+
+`<div class="grid g4" style="margin-bottom:14px">${stat('今日销售订单','12','实出应收 ¥8,426.50','blue')}${stat('待分拣 / 待发货','3 / 2','分拣任务 FJ202612270001','orange')}${stat('账期到期提醒','2','含 1 户已逾期、1 户 3 天内到期','red')}${stat('库存预警商品','2','五花肉、生抽低于最低阈值','orange')}</div>`+
+`<div class="grid g2"><div class="card"><div class="card-title">账期到期提醒 <small>BizCreditRemindJob · 每日 08:00</small></div>${table(['客户','未结欠款','账期到期日','状态'],DATA.debts.map(d=>[d[0],d[2],d[4],d[5]]),()=>`<span class="link" onclick="go('debt')">查看台账</span>`)}</div>`+
+`<div class="card"><div class="card-title">库存预警 <small>可用量 &lt; 最低阈值</small></div>${table(['商品','库区','可用量','状态'],[['五花肉','冷藏库','140.000','预警'],['生抽','常温库','28.000','预警']],()=>`<span class="link" onclick="go('inventory')">查看库存</span>`)}</div></div>`+
+`<div class="card"><div class="card-title">快捷作业</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="go('arrival')">到货登记</button><button class="btn" onclick="go('sortTask')">分拣任务</button><button class="btn" onclick="go('stockOut')">发货确认</button><button class="btn" onclick="go('payment')">收款登记</button><button class="btn" onclick="go('check')">创建盘点</button><button class="btn" onclick="go('statement')">生成对账单</button></div></div>`,
+
+supplier:()=>phead('供应商管理',`<button class="btn primary" onclick="openForm('新增供应商')">+ 新增供应商</button><button class="btn" onclick="toast('导出供应商清单')">导出</button>`)+
+filter([{label:'名称',type:'text',ph:'供应商名称'},{label:'状态',opts:['全部','正常','停用']}])+
+`<div class="card">${table(['编码','供应商名称','联系人','电话','主营品类','状态'],DATA.suppliers,r=>`<span class="link" onclick="openForm('编辑供应商')">编辑</span> <span class="link" onclick="toast('停用时校验是否存在未完成采购单')">${r[5]==='正常'?'停用':'启用'}</span>`)}</div>`,
+
+customer:()=>phead('客户档案',`<button class="btn primary" onclick="openForm('新增客户')">+ 新增客户</button>`)+
+note('业务员角色仅可见本人客户（salesman_id 强制过滤）；点击「绑定码」生成小程序 30 分钟有效绑定码。')+
+filter([{label:'客户名称',type:'text',ph:'输入名称'},{label:'等级',opts:['全部','A级','B级','C级']},{label:'业务员',opts:['全部','张伟','刘娜']}])+
+`<div class="card">${table(['编码','客户名称','等级','账期','报价方案','业务员','状态'],DATA.customers,r=>`<span class="link" onclick="showBindCode('${r[1]}')">绑定码</span> <span class="link" onclick="openForm('编辑客户')">编辑</span>`)}</div>`,
+
+product:()=>phead('商品档案',`<button class="btn primary" onclick="openForm('新增商品')">+ 新增商品</button><button class="btn" onclick="toast('已生成 4 条条码标签数据，可送打印机')">批量生成条码标签</button>`)+
+note('库存以基本单位记账；辅助单位按固定换算率自动换算并留存快照。数量 3 位、金额 2 位小数。')+
+filter([{label:'商品名称/拼音',type:'text',ph:'如 SHQ'},{label:'分类',opts:['全部','蔬菜','肉禽','干货','调料']},{label:'状态',opts:['全部','正常','停用']}])+
+`<div class="card">${table(['编码','商品名称','分类','规格','基本单位','辅助单位','换算率','条码','拼音码','温层','最低库存','状态'],DATA.products,r=>`<span class="link" onclick="openForm('编辑商品')">编辑</span>`)}</div>`,
+
+pricePlan:()=>phead('报价方案',`<button class="btn primary" onclick="openForm('新增报价方案')">+ 新增方案</button>`)+
+note('报价优先级：客户专属 > 客户等级 > 默认；支持生效时间区间，不支持阶梯价。')+
+`<div class="card">${table(['方案编码','方案名称','适用类型','适用目标','生效时间','失效时间','状态'],DATA.pricePlans,r=>`<span class="link" onclick="showPriceItems('${r[1]}')">商品报价明细</span> <span class="link" onclick="openForm('编辑方案')">编辑</span>`)}</div>`,
+
+area:()=>phead('库区管理',`<button class="btn primary" onclick="openForm('新增库区')">+ 新增库区</button>`)+
+`<div class="card">${table(['编码','库区名称','温层类型','状态'],DATA.areas,r=>`<span class="link" onclick="openForm('编辑库区')">编辑</span>`)}</div>`,
+
+purchase:()=>phead('采购单管理',`<button class="btn primary" onclick="openPurchase()">+ 新建采购单</button><button class="btn" onclick="go('arrival')">到货登记</button>`)+
+filter([{label:'单号',type:'text',ph:'CG2026...'},{label:'供应商',opts:['全部','绿源蔬菜基地','恒丰肉禽贸易','百味干货商行']},{label:'状态',opts:['全部','待到货','部分到货','已完成','部分到货关闭']}])+
+`<div class="card">${table(['采购单号','供应商','下单时间','状态','采购金额','到货进度'],DATA.purchases,r=>`<span class="link" onclick="showPurchaseDetail('${r[0]}')">详情</span> ${r[3]==='部分到货'?`<span class="link" onclick="confirmClose('${r[0]}')">关闭剩余</span>`:''}`)}</div>`,
+
+arrival:()=>phead('到货登记',`<button class="btn primary" onclick="openArrival()">+ 登记到货</button>`)+
+note('实际入库 = 到货数量 − 损耗数量 − 拒收数量；提交即生成入库单并回写库存，<b>提交后不可直接修改/删除</b>。接口幂等 ARRIVAL。','warn')+
+filter([{label:'采购单号',type:'text',ph:'CG2026...'},{label:'质检结果',opts:['全部','合格','让步接收','拒收']}])+
+`<div class="card">${table(['到货单号','关联采购单','商品','入库库区','到货数','损耗数','质检','拒收数','实际入库','单位成本'],DATA.arrivals,r=>`<span class="link" onclick="showArrivalDetail('${r[0]}')">查看入库单</span>`)}</div>`,
+
+stockIn:()=>phead('入库单详情 · RK202612270001',`<button class="btn" onclick="window.print()">🖨 打印</button><button class="btn" onclick="toast('已导出入库单 Excel')">导出 Excel</button>`)+
+`<div class="card"><div class="card-title">单据头 <small>来源到货单 DH202612270001</small></div><div class="grid g4">${[['入库单号','RK202612270001'],['关联采购单','CG202612270001'],['供应商','绿源蔬菜基地'],['入库时间','2026-12-27 09:20']].map(x=>`<div><span style="color:var(--muted)">${x[0]}</span><br><b>${x[1]}</b></div>`).join('')}</div></div>`+
+`<div class="card"><div class="card-title">入库明细</div>${table(['商品','库区','入库数量(基本单位)','单位成本','入库金额'],[['上海青','常温库','118.000','3.2000','377.60']])}</div>`+
+note('入库单由到货登记自动生成，不允许手工创建或编辑；入库时按移动加权平均重算 avg_cost 并写库存流水。'),
+
+salesOrder:()=>phead('销售订单管理',`<button class="btn primary" onclick="openSalesOrder()">+ 后台开单</button><button class="btn" onclick="go('sortTask')">生成分拣单</button>`)+
+note('报价按「客户专属 > 等级 > 默认」自动带出且可人工改；订单仅存应收，实收/欠款由收款记录派生。业务员仅见本人客户。')+
+filter([{label:'订单号/客户',type:'text',ph:'XS2026...'},{label:'状态',opts:['全部','待分拣','分拣中','待发货','配送中','已完成','已取消']},{label:'来源',opts:['全部','小程序','后台开单']}])+
+`<div class="card">${table(['订单号','客户','来源','下单日期','状态','应收金额','结算'],DATA.sales,r=>`<span class="link" onclick="showSalesDetail('${r[0]}')">详情</span> ${['待分拣','分拣中','待发货'].includes(r[4])?`<span class="link" onclick="toast('已释放预占并取消订单')">取消</span>`:''}`)}</div>`,
+
+sortTask:()=>phead('分拣任务',`<button class="btn primary" onclick="toast('按 订单+配送日期+配送员 汇总生成分拣任务并预占库存')">+ 生成分拣任务</button>`)+
+note('分拣阶段仅锁定/预占库存，<b>不扣实物库存、不改应收</b>；实出数量录入时自动计算称重差异。','warn')+
+filter([{label:'配送日期',type:'text',ph:'2026-12-27'},{label:'状态',opts:['全部','CREATED','SORTING','DONE']}])+
+`<div class="card">${table(['分拣单号','配送日期','分拣员','配送员','状态','订单数'],DATA.sortTasks,r=>`<span class="link" onclick="openSortSubmit('${r[0]}')">${r[4]==='SORTING'?'录入实出':'查看详情'}</span>`)}</div>`+
+`<div class="card"><div class="card-title">分拣明细示例 · 称重差异留痕 <small>FJ202612270001</small></div>${table(['订单号','商品','理论数量','实出数量','称重差异','库区'],[['XS202612270001','上海青','30.000','28.500','-1.500','常温库'],['XS202612270002','五花肉','20.000','20.800','+0.800','冷藏库'],['XS202612260003','干木耳','5.000','5.000','0.000','常温库']])}</div>`,
+
+stockOut:()=>phead('发货出库确认',`<button class="btn primary" onclick="openDeliver()">+ 确认发货出库</button>`)+
+note('发货确认同一事务：释放锁定 → 扣减实物 → 按<b>实出数量 × 订单单价</b>重算应收 → 生成出库单与库存流水。deliver_time 为账期起算日。接口幂等 DELIVER。')+
+`<div class="grid g4" style="margin-bottom:14px">${stat('待发货订单','2','XS202612270001 等','blue')}${stat('今日已出库','1','CK202612260001','green')}${stat('称重差异单','1','累计 -0.7 斤','orange')}${stat('超时预占','0','阈值 24h','green')}</div>`+
+`<div class="card"><div class="card-title">销售出库单</div>${table(['出库单号','订单号','客户','出库时间','出库金额'],DATA.stockOuts,r=>`<span class="link" onclick="window.print()">打印</span> <span class="link" onclick="toast('查看出库明细与成本结转')">详情</span>`)}</div>`,
+
+payment:()=>phead('收款登记',`<button class="btn primary" onclick="openPayment()">+ 登记收款</button>`)+
+note('仅线下收款登记，不接在线支付；累计收款不得超过应收金额；结算状态由收款汇总派生，流水不可删改。接口幂等 PAYMENT。')+
+filter([{label:'客户',type:'text',ph:'客户名称'},{label:'收款方式',opts:['全部','现金','转账','微信线下']}])+
+`<div class="card">${table(['收款单号','订单号','客户','收款金额','方式','收款时间'],DATA.payments,r=>`<span class="link" onclick="toast('收款记录不可删改')">查看</span>`)}</div>`,
+
+inventory:()=>phead('实时库存',`<button class="btn" onclick="toast('已导出实时库存 Excel')">导出 Excel</button>`)+
+note('可用量 = 实物库存 − 锁定量（查询时计算，不落库）；在途量按待到货采购量汇总；低于最低阈值标红预警。')+
+filter([{label:'商品',type:'text',ph:'名称/拼音码'},{label:'库区',opts:['全部','常温库','冷藏库','冷冻库']},{label:'预警',opts:['全部','仅预警']}])+
+`<div class="card">${table(['商品','库区','实物库存','锁定量','可用量','在途量','移动加权成本','状态'],DATA.inventory)}</div>`,
+
+flow:()=>phead('库存流水',`<button class="btn" onclick="toast('导出库存流水')">导出 Excel</button>`)+
+note('流水表只增不改（append-only），每笔库存变动同事务写入；是 D-02 恒等式核对依据。')+
+filter([{label:'单号',type:'text',ph:'DH/CK/PD...'},{label:'业务类型',opts:['全部','STOCK_IN','STOCK_OUT','LOCK','UNLOCK','LOSS','TRANSFER','CHECK_GAIN','CHECK_LOSS']}])+
+`<div class="card">${table(['时间','业务类型','单号','商品','库区','变动量','库存变化'],DATA.flows)}</div>`,
+
+loss:()=>phead('报损单',`<button class="btn primary" onclick="openForm('新增报损单')">+ 新增报损</button>`)+
+note('入库后报损（loss_stage=STOCK_LOSS），与到货损耗分开统计；提交扣减库存并写流水。接口幂等 LOSS。')+
+`<div class="card">${table(['报损单号','商品','库区','数量','原因','环节','操作人'],DATA.losses)}</div>`,
+
+transfer:()=>phead('内部调拨单',`<button class="btn primary" onclick="openForm('新增调拨单')">+ 新增调拨</button>`)+
+note('同事务完成调出扣减、调入增加与两条流水；按 productId+areaId 升序加行锁避免死锁。')+
+`<div class="card">${table(['调拨单号','商品','调出库区 → 调入库区','数量','状态','操作人'],DATA.transfers)}</div>`,
+
+check:()=>phead('盘点单',`<button class="btn primary" onclick="toast('生成明盘任务与账面快照；小程序扫码提交实盘')">+ 创建盘点任务</button>`)+
+note('默认明盘；提交后自动计算盈亏并调整库存；复盘另建新单（is_recheck=Y）不覆盖原单；提交期间冻结相关库区。')+
+`<div class="card">${table(['盘点单号','类型','状态','盘点人','提交时间','明细数'],DATA.checks,r=>`<span class="link" onclick="showCheckDetail('${r[0]}')">明细</span> ${r[2]==='DONE'?`<span class="link" onclick="toast('复盘另建新盘点单，原单不变')">复盘</span>`:''}`)}</div>`+
+`<div class="card"><div class="card-title">盘点明细示例 · PD202612270001</div>${table(['商品','库区','账面数量','实盘数量','盘盈','盘亏'],[['上海青','常温库','620.000','615.000','0.000','5.000'],['五花肉','冷藏库','180.000','180.000','0.000','0.000'],['干木耳','常温库','95.000','96.500','1.500','0.000'],['生抽','常温库','40.000','40.000','0.000','0.000']])}</div>`,
+
+rptPurchase:()=>phead('采购汇总',`<button class="btn primary" onclick="toast('EasyExcel 导出采购汇总（上限 5 万行）')">导出 Excel</button>`)+
+filter([{label:'统计粒度',opts:['按日','按月','按年']},{label:'供应商',opts:['全部','绿源蔬菜基地','恒丰肉禽贸易']},{label:'品类',opts:['全部','蔬菜','肉禽','干货','调料']},{label:'时间',opts:['近7日','本月','本季度','本年']}])+
+`<div class="grid g3" style="margin-bottom:14px">${stat('采购到货金额','¥18,420.00','按到货入库日期归属','blue')}${stat('到货损耗','¥186.40','计入采购成本','orange')}${stat('拒收金额','¥96.00','不参与结算','red')}</div>`+
+`<div class="card">${table(['日期','供应商','品类','到货数量','损耗数量','拒收数量','实际入库','入库金额'],[['2026-12-27','绿源蔬菜基地','蔬菜','180.000','3.500','3.000','173.500','554.72'],['2026-12-26','恒丰肉禽贸易','肉禽','80.000','0.000','0.000','80.000','1,480.00'],['2026-12-26','百味干货商行','干货','120.000','2.000','0.000','118.000','3,776.00']])}</div>`,
+
+rptSales:()=>phead('销售汇总',`<button class="btn primary" onclick="toast('EasyExcel 导出销售汇总')">导出 Excel</button>`)+
+filter([{label:'统计粒度',opts:['按日','按月','按年']},{label:'客户',opts:['全部','味美小馆','阳光幼儿园']},{label:'业务员',opts:['全部','张伟','刘娜']},{label:'品类',opts:['全部','蔬菜','肉禽','干货','调料']}])+
+`<div class="grid g3" style="margin-bottom:14px">${stat('实出应收','¥8,426.50','按发货确认日期归属','blue')}${stat('优惠金额','¥120.00','—','orange')}${stat('订单数','12','发货 11 / 待发货 1','green')}</div>`+
+`<div class="card">${table(['日期','客户','品类','业务员','订单数','实出数量','应收金额'],[['2026-12-27','味美小馆','蔬菜','张伟','3','86.500','1,286.50'],['2026-12-27','阳光幼儿园','肉禽','刘娜','2','42.000','2,140.00'],['2026-12-26','味美小馆','干货','张伟','1','18.000','980.00']])}</div>`,
+
+rptLoss:()=>phead('损耗汇总',`<button class="btn primary" onclick="toast('导出损耗汇总')">导出 Excel</button>`)+
+note('loss_stage 区分「到货损耗（可溯供应商）」与「库存报损（无供应商）」，两环节分开统计避免重复。')+
+filter([{label:'统计粒度',opts:['按日','按月','按年']},{label:'损耗环节',opts:['全部','到货损耗','库存报损']},{label:'损耗原因',opts:['全部','分拣损伤','受潮','运输损耗','质检不合格']}])+
+`<div class="card">${table(['日期','损耗环节','原因','品类','供应商','数量','估算金额'],[['2026-12-27','到货损耗','运输损耗','蔬菜','绿源蔬菜基地','3.500','11.20'],['2026-12-26','库存报损','分拣损伤','蔬菜','-','4.500','14.40'],['2026-12-25','库存报损','受潮','干货','-','1.200','38.40']])}</div>`,
+
+debt:()=>phead('客户欠款台账',`<button class="btn primary" onclick="toast('导出欠款台账')">导出 Excel</button><button class="btn" onclick="go('statement')">生成对账单</button>`)+
+note('未结欠款 = 应收 − Σ收款记录；账期到期日 = 发货确认日 + credit_days；到期前 3 天首页提醒。')+
+filter([{label:'客户',type:'text',ph:'客户名称'},{label:'账期状态',opts:['全部','正常','3天内到期','已逾期']}])+
+`<div class="grid g3" style="margin-bottom:14px">${stat('总应收','¥5,346.50','含全部未结清订单','blue')}${stat('已收款','¥2,060.00','线下收款登记','green')}${stat('未结欠款','¥3,286.50','逾期 1 户 ¥1,560.00','red')}</div>`+
+`<div class="card">${table(['客户','应收金额','已收金额','未结欠款','账期到期日','状态'],DATA.debts,r=>`<span class="link" onclick="showStatement('${r[0]}')">对账单</span> <span class="link" onclick="go('payment')">登记收款</span>`)}</div>`,
+
+statement:()=>phead('对账单',`<button class="btn primary" onclick="toast('按客户 + 自然月生成对账单（幂等）')">+ 生成对账单</button><button class="btn" onclick="window.print()">🖨 打印</button><button class="btn" onclick="toast('导出对账单 Excel')">导出 Excel</button>`)+
+note('期初欠款 = 本期开始前未收金额；期末欠款 = 期初 + 本期发生 − 本期收款；模板须甲方签字锁定。')+
+filter([{label:'客户',opts:['全部','味美小馆','阳光幼儿园','福满楼酒家']},{label:'账期',opts:['2026-12','2026-11','2026-10']}])+
+`<div class="card"><div class="card-title">DZ2026120001 · 味美小馆 · 2026-12</div><div class="grid g4">${stat('期初欠款','¥0.00','截至 12-01 未收')}${stat('本期发生','¥1,286.50','2 笔发货','blue')}${stat('本期收款','¥500.00','1 笔收款','green')}${stat('期末欠款','¥786.50','期初+发生−收款','orange')}</div></div>`+
+`<div class="card"><div class="card-title">对账明细</div>${table(['订单号','发货日期','应收金额','本期收款','未收金额'],[['XS202612270001','2026-12-27','1,286.50','500.00','786.50'],['XS202612260003','2026-12-26','980.00','0.00','980.00']])}</div>`,
+
+print:()=>phead('单据打印中心',`<button class="btn primary" onclick="window.print()">🖨 浏览器打印（A4 纵向）</button>`)+
+note('四类单据打印：采购单、入库单、销售出库单、对账单；@media print 隐藏导航与操作按钮，数据与 Excel 导出同源。')+
+`<div class="grid g4" style="margin-bottom:14px">${['采购单','入库单','销售出库单','对账单'].map((t,i)=>`<div class="card" style="margin:0;text-align:center;cursor:pointer" onclick="toast('预览打印：${t}')"><div style="font-size:28px;margin-bottom:6px">📄</div><b>${t}</b><div class="form-tip" style="margin-top:4px">点击预览打印样式</div></div>`).join('')}</div>`+
+`<div class="card"><div class="card-title">打印预览 · 销售出库单 CK202612260001</div><div style="border:1px dashed #dcdfe6;padding:24px;background:#fcfcfc"><div style="text-align:center;font-size:16px;font-weight:600;margin-bottom:12px">食材配送 · 销售出库单</div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:10px"><span>单号：CK202612260001</span><span>客户：味美小馆</span><span>出库时间：2026-12-26 07:20</span></div>${table(['商品','规格','下单数量','实出数量','单价','金额'],[['五花肉','500g/份','24.000','23.000','42.00','966.00'],['上海青','500g/把','2.000','2.000','7.00','14.00']])}<div style="text-align:right;margin-top:10px;font-size:12px">应收合计：¥980.00　签字：________</div></div></div>`
+};
+
+/* ============ 弹窗交互 ============ */
+function modal(title,body,foot){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=body;document.getElementById('modalFoot').innerHTML=foot||`<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="submitModal()">确认提交</button>`;document.getElementById('mask').classList.add('show')}
+function closeModal(){document.getElementById('mask').classList.remove('show')}
+function submitModal(){closeModal();toast('提交成功（原型演示，已校验状态机与 requestNo 幂等）')}
+function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#303133;color:#fff;padding:9px 18px;border-radius:4px;z-index:200;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.2)';document.body.appendChild(t)}t.textContent=msg;t.style.display='block';clearTimeout(t._timer);t._timer=setTimeout(()=>t.style.display='none',2600)}
+const fi=(label,req,ph,type='input')=>`<div class="form-item"><label>${req?'<span class="req">*</span> ':''}${label}</label>${type==='select'?`<select><option>请选择</option><option>选项一</option><option>选项二</option></select>`:`<input placeholder="${ph||''}">`}</div>`;
+function openForm(title){modal(title,`<div class="form-grid">${fi('名称',1,'请输入名称')}${fi('编码/状态',0,'自动生成')}${fi('联系人',0,'')}${fi('联系电话',0,'')}${fi('备注',0,'', 'textarea')}</div>`)}
+function openPurchase(){modal('新建采购单',`<div class="note">采购明细单价在下单时固化快照；不允许超采购量到货。</div><div class="form-grid">${fi('供应商',1,'','select')}${fi('采购人',1,'','select')}${fi('下单日期',1,'2026-12-27')}${fi('采购明细',1,'选择商品 / 规格 / 单位 / 数量 / 单价')}</div>`)}
+function showPurchaseDetail(no){modal('采购单详情 · '+no,`<div class="note">状态流：待到货 → 部分到货 → 已完成 / 部分到货关闭 / 已拒收关闭</div>${table(['商品','采购数量','累计到货','累计入库','采购单价','金额'],[['上海青','180.000','180.000','173.500','3.20','576.00'],['五花肉','80.000','80.000','80.000','18.50','1,480.00'],['干木耳','60.000','0.000','0.000','32.00','1,920.00']])}`,`<button class="btn" onclick="closeModal()">关闭</button><button class="btn primary" onclick="closeModal();go('arrival')">登记到货</button>`)}
+function confirmClose(no){modal('关闭采购单剩余量 · '+no,`<div class="note warn">关闭后剩余未到数量不再允许到货登记。</div><div class="form-grid">${fi('关闭原因',1,'如：供应商缺货，另行采购')}</div>`)}
+function openArrival(){modal('到货登记（分批）',`<div class="note warn">实际入库 = 到货 − 损耗 − 拒收；提交后不可改删，自动生成入库单并回写库存。</div><div class="form-grid">${fi('采购单/明细',1,'','select')}${fi('入库库区',1,'常温库','select')}${fi('到货数量(基本单位)',1,'120.000')}${fi('损耗数量',0,'2.000')}${fi('损耗原因',0,'运输损耗','select')}${fi('损耗承担方',0,'COST 采购成本','select')}${fi('质检结果',1,'合格','select')}${fi('拒收数量',0,'0.000')}${fi('拒收原因',0,'')}${fi('实际入库（自动计算）',0,'118.000（只读）')}</div>`)}
+function showArrivalDetail(no){modal('入库单详情 · '+no,`<div class="note ok">该入库单由到货登记 ${no} 自动生成，库存与流水已同步更新。</div>${table(['商品','库区','入库数量','单位成本','入库金额'],[['上海青','常温库','118.000','3.2000','377.60']])}`,`<button class="btn" onclick="closeModal();go('stockIn')">查看完整入库单</button>`)}
+function openSalesOrder(){modal('后台手工开单',`<div class="note">单价按报价方案自动带出（客户专属 > 等级 > 默认），允许人工改价并留痕。</div><div class="form-grid">${fi('客户',1,'','select')}${fi('约定配送日期',1,'2026-12-27')}${fi('商品',1,'','select')}${fi('下单数量 / 单位',1,'30.000 斤')}${fi('带出单价',1,'7.00（可改）')}${fi('优惠金额',0,'0.00')}</div>`)}
+function showSalesDetail(no){modal('销售订单详情 · '+no,`<div class="note">状态：待发货 → 发货确认时释放预占、扣减实物、按实出重算应收。订单不冗余存实收金额。</div>${table(['商品','下单数量','实出数量','单价','行应收','锁定量'],[['上海青','30.000','28.500','7.00','199.50','0.000'],['五花肉','24.000','23.000','42.00','966.00','0.000']])}`,`<button class="btn" onclick="closeModal()">关闭</button><button class="btn primary" onclick="closeModal();openPayment()">登记收款</button>`)}
+function openSortSubmit(no){modal('分拣实出录入 · '+no,`<div class="note warn">仅录入实出数量，此时仍锁定库存、不扣实物、不改应收。</div>${table(['订单号','商品','理论数量','实出数量(可改)','称重差异'],[['XS202612270001','上海青','30.000','<input style="width:80px" value="28.500">','-1.500'],['XS202612270002','五花肉','20.000','<input style="width:80px" value="20.800">','+0.800']])}`)}
+function openDeliver(){modal('发货出库确认',`<div class="note">确认后同事务：释放锁定 → 扣实物 → 按实出重算应收 → 生成 CK 出库单与流水。接口幂等 DELIVER。</div>${table(['订单号','客户','实出数量','重算应收'],[['XS202612270001','味美小馆','28.500 斤 / 23.000 斤','1,165.50']])}`)}
+function openPayment(){modal('收款登记',`<div class="note">累计收款不得超过应收；结算状态由收款汇总派生，流水不可删改。接口幂等 PAYMENT。</div><div class="form-grid">${fi('销售订单',1,'XS202612270001','select')}${fi('客户',0,'味美小馆（自动带出）')}${fi('收款金额',1,'500.00')}${fi('收款方式',1,'转账','select')}${fi('收款时间',1,'2026-12-27 09:10')}${fi('登记人',0,'当前账号')}</div>`)}
+function showBindCode(name){modal('客户小程序绑定码 · '+name,`<div class="note">绑定码 30 分钟有效；小程序输入绑定码 + 预留手机号完成绑定；一个 openid 仅能绑定一个客户。</div><div style="text-align:center;padding:16px"><div style="font-size:28px;font-weight:700;letter-spacing:4px;color:var(--primary)">BD-8291</div><div class="form-tip" style="margin-top:6px">有效期至 2026-12-27 11:16</div></div>`)}
+function showPriceItems(name){modal('商品报价明细 · '+name,table(['商品','基本单位','销售单价','生效时间'],[['上海青','斤','7.00','2026-06-01'],['五花肉','斤','42.00','2026-06-01'],['干木耳','斤','58.00','2026-06-01'],['生抽','瓶','12.00','2026-06-01']]))}
+function showCheckDetail(no){modal('盘点单明细 · '+no,table(['商品','库区','账面数量','实盘数量','盘盈','盘亏'],[['上海青','常温库','620.000','615.000','0.000','5.000'],['干木耳','常温库','95.000','96.500','1.500','0.000']]))}
+function showStatement(name){modal('对账单 · '+name+' · 2026-12',`<div class="grid g2">${stat('期初欠款','¥0.00')}${stat('本期发生','¥1,286.50')}${stat('本期收款','¥500.00')}${stat('期末欠款','¥786.50','orange')}</div>`,`<button class="btn" onclick="closeModal()">关闭</button><button class="btn primary" onclick="closeModal();go('statement')">查看明细</button>`)}
+
+/* ============ 导航与渲染 ============ */
+function currentMeta(){for(const g of GROUPS){const it=g.items.find(x=>x.id===currentPage);if(it)return{g:g.name,item:it}}return null}
+function renderSide(){
+  const allowed=ROLE_MENU[currentRole];
+  document.getElementById('side').innerHTML=`<div class="logo"><span class="mark">鲜</span><span>食材配送进销存</span></div>`+
+  GROUPS.map(g=>{
+    const items=g.items.filter(it=>allowed===null||allowed.includes(it.id));
+    if(!items.length)return '';
+    return `<div class="nav-group"><div class="nav-group-title">${g.name}</div>${items.map(it=>`<div class="nav-item ${it.id===currentPage?'active':''}" onclick="go('${it.id}')"><span>${it.title}</span>${it.id==='home'?'':''}</div>`).join('')}</div>`;
+  }).join('');
+}
+function renderDrawer(){
+  const m=currentMeta();if(!m)return;
+  document.getElementById('drawerTitle').textContent=m.item.title+' · 交互说明';
+  document.getElementById('drawerBody').innerHTML=
+    `<dl class="dl"><dt>页面定位</dt><dd>${m.item.desc}</dd></dl>`+
+    `<dl class="dl"><dt>关键业务规则</dt>${m.item.rules.map(r=>`<dd>${r}</dd>`).join('')}</dl>`+
+    `<dl class="dl"><dt>对应接口</dt><dd>${m.item.api.split('；').map(a=>`<span class="code">${a}</span>`).join('<br>')}</dd></dl>`+
+    `<dl class="dl"><dt>对应验收用例</dt><dd>${m.item.cases}</dd></dl>`+
+    `<dl class="dl"><dt>状态流参考</dt><dd>${currentPage==='purchase'?'<div class="flow"><span>待到货</span><i>→</i><span>部分到货</span><i>→</i><span>已完成</span><i>或</i><span>部分到货关闭</span><i>或</i><span>已拒收关闭</span></div>':currentPage==='salesOrder'?'<div class="flow"><span>待分拣</span><i>→</i><span>分拣中</span><i>→</i><span>待发货</span><i>→</i><span>配送中</span><i>→</i><span>已完成</span></div>':currentPage==='check'?'<div class="flow"><span>CHECKING</span><i>→</i><span>DONE</span><i>；</i><span>复盘另建单</span></div>':'—'}</dd></dl>`+
+    `<dl class="dl"><dt>通用交互约定</dt><dd>写操作带 requestNo 幂等键；非法状态流转返回 B1002；库存不足返回 B2001；导出上限 5 万行。</dd></dl>`;
+}
+function setRole(r){
+  currentRole=r;
+  const allowed=ROLE_MENU[r];
+  if(allowed&&!allowed.includes(currentPage))currentPage='home';
+  document.getElementById('roleSelect').value=r;
+  renderAll();
+  toast('已切换预览角色：'+document.getElementById('roleSelect').selectedOptions[0].text);
+}
+function go(id){currentPage=id;renderAll();document.getElementById('content').scrollTop=0}
+function toggleDrawer(){drawerOpen=!drawerOpen;document.getElementById('drawer').classList.toggle('show',drawerOpen);if(drawerOpen)renderDrawer()}
+function renderAll(){
+  renderSide();
+  const m=currentMeta();
+  document.getElementById('crumb').innerHTML=`方案C · 若依 + uni-app / <b>${m?m.g:''}</b> / <b>${m?m.item.title:''}</b>`;
+  document.getElementById('content').innerHTML=(PAGES[currentPage]||(()=>'<div class="empty">页面建设中</div>'))();
+  if(drawerOpen)renderDrawer();
+}
+renderAll();
+</script>
+</body>
+</html>
